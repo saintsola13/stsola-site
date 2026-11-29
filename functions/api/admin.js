@@ -32,8 +32,7 @@ async function guardReset(env, scope, key) {
 }
 
 const ENTRY_PREFIX = "entry:";
-// Set ADMIN_TOKEN env var in Cloudflare Pages dashboard to override
-const DEFAULT_TOKEN = "LOB22SOLA";
+// Admin auth requires the ADMIN_TOKEN secret (Cloudflare Pages env var, secret_text). No fallback: fail closed if unset.
 
 function jsonResp(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -42,8 +41,10 @@ function jsonResp(data, status = 200) {
   });
 }
 
+const MIN_TOKEN_LEN = 24;
 function getToken(env) {
-  return env.ADMIN_TOKEN || DEFAULT_TOKEN;
+  const t = typeof env.ADMIN_TOKEN === "string" ? env.ADMIN_TOKEN.trim() : "";
+  return t.length >= MIN_TOKEN_LEN ? t : "";
 }
 
 async function digest(str) {
@@ -59,8 +60,10 @@ async function safeEqual(a, b) {
 }
 
 async function checkAuth(request, env) {
+  const token = getToken(env);
+  if (!token) return false; // fail closed: never compare against an empty/missing secret
   const auth = request.headers.get("Authorization") || "";
-  return safeEqual(auth, `Bearer ${getToken(env)}`);
+  return safeEqual(auth, `Bearer ${token}`);
 }
 
 async function ipKey(request) {
@@ -126,6 +129,8 @@ export async function onRequest(context) {
   }
 
   // ── ALL OTHER ROUTES: require auth ──
+  // Fail closed when the ADMIN_TOKEN secret is missing (e.g. preview deployments): no compare, no fallback.
+  if (!getToken(env)) return jsonResp({ error: "Admin not configured" }, 503);
   const rlKey = await ipKey(request);
   // Primary: atomic DO limiter. Every credential check reserves a slot BEFORE the compare, so concurrent
   // guesses cannot race past it: 5 per IP, then 30s, 60s, 120s ... capped 15 min; resets after 15 min idle.
