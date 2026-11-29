@@ -199,14 +199,17 @@
       if (n >= 0.000001) return '$' + n.toFixed(6);
       return '$' + n.toPrecision(3);
     }
+    function escT(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function num(v) { var n = Number(v); return (v == null || v === '' || !isFinite(n)) ? null : n; }
     function item(sym, price, pct, core) {
+      sym = escT(sym); price = num(price); pct = num(pct);
       var ch = (pct == null || isNaN(pct)) ? '<span class="ticker-flat">·</span>'
         : '<span class="' + (pct >= 0 ? 'ticker-up' : 'ticker-down') + '">' + (pct >= 0 ? '▲' : '▼') + ' ' + Math.abs(pct).toFixed(2) + '%</span>';
       return '<span class="ticker-item' + (core ? ' tk-core' : '') + '"><span class="ticker-sym">' + sym + '</span><span class="ticker-price">' + fmt(price) + '</span>' + ch + '</span>';
     }
     function render(rows, note) {
       var html = rows.map(function (r) { return item(r.sym, r.price, r.pct, r.core); }).join('');
-      if (note) html += '<span class="ticker-item"><span class="ticker-note">' + note + '</span></span>';
+      if (note) html += '<span class="ticker-item"><span class="ticker-note">' + escT(note) + '</span></span>';
       track.innerHTML = html + html; // duplicate for seamless loop
       track.style.setProperty('--ticker-dur', Math.max(20, rows.length * 3.2) + 's');
     }
