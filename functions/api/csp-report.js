@@ -33,6 +33,24 @@ function blockedOrigin(u) {
   if (/^(inline|eval|wasm-eval|trusted-types-policy|trusted-types-sink|self)$/.test(v)) return v;
   try { const x = new URL(v); return /^(https?|wss?):$/.test(x.protocol) ? x.origin : x.protocol.replace(":", ""); } catch { return "other"; }
 }
+// Read at most max bytes from the body stream; returns null if the body is larger (stops reading, cancels the rest).
+async function readCapped(request, max) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = []; let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > max) { try { await reader.cancel(); } catch {} return null; }
+      chunks.push(value);
+    }
+  } catch { return ""; }
+  const buf = new Uint8Array(total); let o = 0;
+  for (const c of chunks) { buf.set(c, o); o += c.byteLength; }
+  return new TextDecoder().decode(buf);
+}
 const clip = (s, n) => String(s || "").replace(/[^a-z0-9-]/gi, "").slice(0, n) || "unknown";
 
 function extract(body) {
@@ -51,15 +69,18 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (len > MAX_BYTES) return new Response(null, { status: 413 });
   const g = await guard(env, "csprl", await ipHash(request), { mode: "fixed", limit: RL_MAX, windowS: RL_WINDOW });
   if (g && !g.ok) return new Response(null, { status: 429, headers: { "Retry-After": String(g.retryAfter || 60) } });
-  let text = "";
-  try { text = (await request.text()).slice(0, MAX_BYTES); } catch { return noContent(); }
+  // Stream-read with a hard cap: chunked/unknown-length bodies are never buffered past MAX_BYTES.
+  const text = await readCapped(request, MAX_BYTES);
+  if (text === null) return new Response(null, { status: 413 });
   let body; try { body = JSON.parse(text); } catch { return noContent(); }
   const items = extract(body);
   for (const it of items) console.log("csp-report", it.d, it.b);
   if (env.GUARD && items.length) {
-    const stub = env.GUARD.get(env.GUARD.idFromName("csp-counts"));
-    const p = Promise.all(items.map((it) => stub.fetch("https://guard/", { method: "POST", body: JSON.stringify({ op: "csp", key: it.d + "|" + it.b }) }).catch(() => {})));
-    if (typeof waitUntil === "function") waitUntil(p); else await p;
+    try {
+      const stub = env.GUARD.get(env.GUARD.idFromName("csp-counts"));
+      const p = Promise.all(items.map((it) => stub.fetch("https://guard/", { method: "POST", body: JSON.stringify({ op: "csp", key: it.d + "|" + it.b }) }).catch(() => {})));
+      if (typeof waitUntil === "function") waitUntil(p); else await p;
+    } catch { /* counting is best-effort; never fail the report */ }
   }
   return noContent();
 }

@@ -1,7 +1,18 @@
 /* St Sola: event wiring that used to live in inline on* attributes (CSP-friendly). Same behavior, no visual change. */
 (function () {
   'use strict';
-  function call(name, arg) { var f = window[name]; if (typeof f === 'function') return f(arg); }
+  /* Only these page functions can be triggered from data-act / data-act-self (no arbitrary window[name]). */
+  var ACTS = {
+    adminClose: 1, adminDelete: 1, adminLogin: 1, adminLogout: 1, adminSaveProfile: 1, adminSaveTips: 1, adminToggle: 1,
+    gbSubmit: 1, menuCloseAll: 1, menuOpen: 1, tipCopy: 1, tipModalClose: 1, tipModalCopy: 1, toggleFlux: 1, toggleRadio: 1,
+    lofiThumbCheck: 1, lofiThumbFallback: 1
+  };
+  /* Only these style properties can be set from data-hover. */
+  var HOVER_PROPS = { color: 1, borderColor: 1 };
+  function call(name, arg) {
+    if (!Object.prototype.hasOwnProperty.call(ACTS, name)) return;
+    var f = window[name]; if (typeof f === 'function') return f(arg);
+  }
 
   /* Font CSS loaded as media="print" then switched to all (was onload="this.media='all'"). */
   Array.prototype.forEach.call(document.querySelectorAll('link[data-async-css]'), function (l) {
@@ -32,6 +43,7 @@
   /* Hover styles (was onmouseover/onmouseout): data-hover="prop|over|out". */
   Array.prototype.forEach.call(document.querySelectorAll('[data-hover]'), function (el) {
     var p = el.getAttribute('data-hover').split('|');
+    if (p.length !== 3 || !Object.prototype.hasOwnProperty.call(HOVER_PROPS, p[0])) return;
     el.addEventListener('mouseover', function () { el.style[p[0]] = p[1]; });
     el.addEventListener('mouseout', function () { el.style[p[0]] = p[2]; });
   });
