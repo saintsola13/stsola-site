@@ -116,7 +116,7 @@
         fetch('/api/guestbook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: name, message: msg, font: gbFont, color: gbColor, rating: gbRating })
+          body: JSON.stringify({ name: name, message: msg, font: gbFont, color: gbColor, rating: gbRating, website: (document.getElementById('gb-website') || {}).value || '' })
         })
         .then(function(r){ return r.json(); })
         .then(function(d) {
@@ -174,7 +174,7 @@
         // Validate by calling a protected endpoint
         fetch('/api/admin', { headers: { 'Authorization': 'Bearer ' + code } })
           .then(function(r) {
-            if (r.status === 401) {
+            if (!r.ok) {
               document.getElementById('admin-login-err').style.display = 'block';
               return null;
             }
@@ -301,6 +301,8 @@
               var s = document.getElementById('admin-tips-status');
               s.style.display = 'block';
               setTimeout(function(){ s.style.display = 'none'; }, 2500);
+            } else if (d && d.error) {
+              alert(d.error);
             }
           })
           .catch(function(){});

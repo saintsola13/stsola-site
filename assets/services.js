@@ -30,10 +30,15 @@
 
   /* ── Crypto modal ── */
   var modal, lastFocus;
+  /* Address rows are built with textContent so a KV/admin value can never become HTML. */
   function row(key, label, addr, cls) {
-    return '<div class="pay-row ' + cls + '"><div class="pay-row-head"><span class="pay-chain">' + label + '</span>' +
-      '<button type="button" class="card-link pay-copy" data-copy="' + key + '">COPY</button></div>' +
-      '<code class="pay-addr" id="pay-addr-' + key + '">' + addr + '</code></div>';
+    var wrap = document.createElement('div'); wrap.className = 'pay-row ' + cls;
+    var head = document.createElement('div'); head.className = 'pay-row-head';
+    var chain = document.createElement('span'); chain.className = 'pay-chain'; chain.textContent = label;
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'card-link pay-copy'; btn.setAttribute('data-copy', key); btn.textContent = 'COPY';
+    var code = document.createElement('code'); code.className = 'pay-addr'; code.id = 'pay-addr-' + key; code.textContent = String(addr == null ? '' : addr);
+    head.appendChild(chain); head.appendChild(btn); wrap.appendChild(head); wrap.appendChild(code);
+    return wrap;
   }
   function build() {
     modal = document.createElement('div');
@@ -42,10 +47,12 @@
       '<button type="button" class="pay-x" data-pay-close aria-label="Close">✕</button>' +
       '<h3 class="card-name pay-title" id="payTitle">Pay with crypto</h3>' +
       '<p class="card-desc pay-note">Send to one of these addresses. <strong>Put your project name or email in the memo/message</strong> (or DM me the tx link) so I can match the payment to your project.</p>' +
-      row('sol', 'SOL · Solana', ADDR.sol, 'pay-sol') + row('eth', 'ETH · Ethereum', ADDR.eth, 'pay-eth') +
       '<div class="pay-row pay-cash"><div class="pay-row-head"><span class="pay-chain">Cash App</span>' +
       '<a class="card-link" href="' + CASHAPP + '" target="_blank" rel="noopener">$StSola →</a></div>' +
       '<span class="pay-hint">Add your project name or email in the note.</span></div></div>';
+    var box = modal.firstChild, cash = box.querySelector('.pay-cash');
+    box.insertBefore(row('sol', 'SOL · Solana', ADDR.sol, 'pay-sol'), cash);
+    box.insertBefore(row('eth', 'ETH · Ethereum', ADDR.eth, 'pay-eth'), cash);
     document.body.appendChild(modal);
     modal.addEventListener('click', function (e) {
       if (e.target === modal || e.target.closest('[data-pay-close]')) close();
@@ -72,7 +79,8 @@
   function legacy(t) { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); }
   function refreshAddrs() {
     fetch('/api/admin?action=tips').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
-      if (d && d.sol) ADDR.sol = d.sol; if (d && d.eth) ADDR.eth = d.eth;
+      if (d && typeof d.sol === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(d.sol)) ADDR.sol = d.sol;
+      if (d && typeof d.eth === 'string' && /^0x[0-9a-fA-F]{40}$/.test(d.eth)) ADDR.eth = d.eth;
       if (modal) { $('#pay-addr-sol', modal).textContent = ADDR.sol; $('#pay-addr-eth', modal).textContent = ADDR.eth; }
     }).catch(function () {});
   }

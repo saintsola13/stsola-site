@@ -10,6 +10,32 @@ const MAX_NAME        = 40;
 const MAX_MESSAGE     = 400;
 const ENTRY_PREFIX    = "entry:";
 const LIST_LIMIT      = 60;
+const RL_PREFIX       = "gbrl:";   // per-IP (hashed) post counter, separate from entry:* keys
+const RL_MAX          = 5;         // posts per IP per window
+const RL_WINDOW       = 10 * 60;   // seconds
+const TG_TOKEN_RE     = /^\d{5,15}:[A-Za-z0-9_-]{30,64}$/;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function ipHash(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("gb|" + ip));
+  return [...new Uint8Array(buf).slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Telegram alert is optional: if the bot token is missing or malformed (e.g. revoked/removed) this is a no-op.
+async function sendAlert(env, text) {
+  const token = (env.TELEGRAM_BOT_TOKEN || "").trim();
+  if (!TG_TOKEN_RE.test(token)) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: 8488999370, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
+    });
+  } catch { /* alert failures never affect the guestbook */ }
+}
 
 function jsonResp(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -38,18 +64,30 @@ async function handleGet(kv) {
 }
 
 // POST /api/guestbook  — submit a new entry
-async function handlePost(request, kv, env) {
+async function handlePost(request, kv, env, waitUntil) {
   let body;
   try { body = await request.json(); }
   catch { return jsonResp({ error: "Invalid JSON" }, 400); }
+  if (!body || typeof body !== "object") return jsonResp({ error: "Invalid JSON" }, 400);
 
-  const name    = (body.name    || "").trim().slice(0, MAX_NAME);
-  const message = (body.message || "").trim().slice(0, MAX_MESSAGE);
+  // Honeypot: real visitors never see or fill "website". Pretend success, store and send nothing.
+  if (typeof body.website === "string" && body.website.trim()) {
+    return jsonResp({ ok: true, entry: null }, 201);
+  }
+
+  const name    = String(body.name    || "").trim().slice(0, MAX_NAME);
+  const message = String(body.message || "").trim().slice(0, MAX_MESSAGE);
   const font    = ALLOWED_FONTS.includes(body.font)   ? body.font   : "VT323";
   const color   = ALLOWED_COLORS.includes(body.color) ? body.color  : "#ffd700";
   const rating  = Math.min(5, Math.max(1, parseInt(body.rating) || 5));
 
   if (!name || !message) return jsonResp({ error: "Name and message required" }, 400);
+
+  // Per-IP rate limit (hashed IP, never stored raw).
+  const rlKey = RL_PREFIX + (await ipHash(request));
+  const used  = parseInt((await kv.get(rlKey)) || "0", 10) || 0;
+  if (used >= RL_MAX) return jsonResp({ error: "Slow down. Too many posts, try again in a few minutes." }, 429);
+  await kv.put(rlKey, String(used + 1), { expirationTtl: RL_WINDOW });
 
   const ts  = Date.now();
   const id  = Math.random().toString(36).slice(2, 8);
@@ -58,24 +96,17 @@ async function handlePost(request, kv, env) {
   const entry = { id, name, message, font, color, rating, ts };
   await kv.put(key, JSON.stringify(entry), { expirationTtl: 60 * 60 * 24 * 365 }); // 1 year
 
-  // Fire Telegram alert to Sola
-  const BOT_TOKEN  = env.TELEGRAM_BOT_TOKEN;
-  const CHAT_ID    = 8488999370;
-  const starStr    = "\u2605".repeat(rating) + "\u2606".repeat(5 - rating);
-  const alertText  = `\ud83d\udcdd <b>New Guestbook Entry!</b>\n\n${starStr}\n<b>${name}</b>:\n${message}`;
-  try {
-    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: CHAT_ID, text: alertText, parse_mode: "HTML" }),
-    });
-  } catch { /* don't fail the request if alert fails */ }
+  // Telegram alert to Sola (escaped for parse_mode HTML; no-op without a valid token).
+  const starStr   = "\u2605".repeat(rating) + "\u2606".repeat(5 - rating);
+  const alertText = `\ud83d\udcdd <b>New Guestbook Entry!</b>\n\n${starStr}\n<b>${esc(name)}</b>:\n${esc(message)}`;
+  const p = sendAlert(env, alertText);
+  if (typeof waitUntil === "function") waitUntil(p); else await p;
 
   return jsonResp({ ok: true, entry }, 201);
 }
 
 export async function onRequest(context) {
-  const { request, env } = context;
+  const { request, env, waitUntil } = context;
   const kv = env.GUESTBOOK;
 
   if (request.method === "OPTIONS") {
@@ -85,7 +116,7 @@ export async function onRequest(context) {
   if (!kv) return jsonResp({ error: "Storage unavailable" }, 503);
 
   if (request.method === "GET")  return handleGet(kv);
-  if (request.method === "POST") return handlePost(request, kv, env);
+  if (request.method === "POST") return handlePost(request, kv, env, waitUntil);
 
   return jsonResp({ error: "Method not allowed" }, 405);
 }
