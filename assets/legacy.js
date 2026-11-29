@@ -116,7 +116,7 @@
         fetch('/api/guestbook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: name, message: msg, font: gbFont, color: gbColor, rating: gbRating, website: (document.getElementById('gb-website') || {}).value || '' })
+          body: JSON.stringify({ name: name, message: msg, font: gbFont, color: gbColor, rating: gbRating, hp_field_x: (document.getElementById('gb-hpx') || {}).value || '' })
         })
         .then(function(r){ return r.json(); })
         .then(function(d) {
@@ -246,7 +246,7 @@
               '<div class="admin-comment-msg">' + e.message.replace(/</g,'&lt;').replace(/\n/g,'<br>') + '</div>' +
               '<div class="admin-comment-meta">' + date + '</div>' +
             '</div>' +
-            '<button class="admin-delete-btn" onclick="adminDelete(this)">DEL</button>';
+            '<button class="admin-delete-btn" data-act="adminDelete" data-arg-this="">DEL</button>';
           list.appendChild(row);
         });
       }

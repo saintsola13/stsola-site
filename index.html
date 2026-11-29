@@ -32,7 +32,7 @@
 <link crossorigin="" href="https://api.coingecko.com" rel="preconnect"/>
 <link as="image" href="assets/saint-pool.jpg?v=r1031" rel="preload"/>
 <link as="style" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;family=VT323&amp;family=Cinzel:wght@700;900&amp;family=Orbitron:wght@700;900&amp;family=Press+Start+2P&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap" rel="preload"/>
-<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;family=VT323&amp;family=Cinzel:wght@700;900&amp;family=Orbitron:wght@700;900&amp;family=Press+Start+2P&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;family=VT323&amp;family=Cinzel:wght@700;900&amp;family=Orbitron:wght@700;900&amp;family=Press+Start+2P&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap" media="print" data-async-css="" rel="stylesheet"/>
 <noscript><link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;family=VT323&amp;family=Cinzel:wght@700;900&amp;family=Orbitron:wght@700;900&amp;family=Press+Start+2P&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet"/></noscript>
 <link href="assets/app.css?v=r1031" rel="stylesheet"/>
 </head>
@@ -83,13 +83,13 @@
 <div class="menu-scroll" id="menuLeftScroll">
 <section aria-labelledby="mg-tips" class="m-group" data-group="tips">
 <h3 class="m-group-title" id="mg-tips">Tip Jar</h3>
-<div class="m-items"><div class="card m-item m-tips" data-cat="tips"><div class="card-name">Tip Jar</div><div class="card-desc">Show love. SOL, ETH, Cash App or card.</div><div class="tip-row"><button class="tip-btn tip-btn-sol" onclick="tipCopy('sol')" title="Tip with SOL">
+<div class="m-items"><div class="card m-item m-tips" data-cat="tips"><div class="card-name">Tip Jar</div><div class="card-desc">Show love. SOL, ETH, Cash App or card.</div><div class="tip-row"><button class="tip-btn tip-btn-sol" data-act="tipCopy" data-arg="sol" title="Tip with SOL">
 <!-- Solana logo -->
 <svg fill="none" height="13" viewbox="0 0 128 128" width="13" xmlns="http://www.w3.org/2000/svg">
 <path d="M21.7 94.6a3.6 3.6 0 0 1 2.5-1H123a1.8 1.8 0 0 1 1.3 3.1L105.9 115a3.6 3.6 0 0 1-2.5 1H4.6a1.8 1.8 0 0 1-1.3-3.1l18.4-18.3ZM21.7 13a3.6 3.6 0 0 1 2.5-1H123a1.8 1.8 0 0 1 1.3 3L105.9 33.4a3.6 3.6 0 0 1-2.5 1H4.6A1.8 1.8 0 0 1 3.3 31L21.7 13ZM105.9 53.6a3.6 3.6 0 0 0-2.5-1H4.6a1.8 1.8 0 0 0-1.3 3.1L21.7 74a3.6 3.6 0 0 0 2.5 1H123a1.8 1.8 0 0 0 1.3-3.1L105.9 53.6Z" fill="#14f195"></path>
 </svg>
       TIP SOL
-    </button><button class="tip-btn tip-btn-eth" onclick="tipCopy('eth')" title="Tip with ETH">
+    </button><button class="tip-btn tip-btn-eth" data-act="tipCopy" data-arg="eth" title="Tip with ETH">
 <svg fill="none" height="13" viewbox="0 0 32 52" width="11" xmlns="http://www.w3.org/2000/svg">
 <path d="M16 0L0 26.5l16 9.5 16-9.5L16 0Z" fill="#a8b4f8"></path>
 <path d="M16 39.5L0 30l16 22 16-22-16 9.5Z" fill="#a8b4f8" opacity=".7"></path>
@@ -221,7 +221,7 @@
 <span style="color:#ffd700;font-size:0.95rem;letter-spacing:0.08em">Serious inquiries only.</span>
 </div>
 <div style="display:flex;gap:12px;flex-wrap:wrap">
-<button class="card-link" id="fluxBtn" onclick="toggleFlux()" style="background:rgba(255,215,0,0.1);border-color:rgba(255,215,0,0.45);color:#ffd700;cursor:pointer">WHAT IS IT? →</button>
+<button class="card-link" id="fluxBtn" data-act="toggleFlux" style="background:rgba(255,215,0,0.1);border-color:rgba(255,215,0,0.45);color:#ffd700;cursor:pointer">WHAT IS IT? →</button>
 <a class="card-link" href="mailto:info@stsola.us?subject=Flux Protocol" style="background:rgba(255,58,0,0.1)">INQUIRE →</a>
 </div>
 </div></div>
@@ -239,7 +239,7 @@
 <button aria-label="Close menu" class="menu-close" data-close-menu="">✕</button>
 </div>
 <div class="menu-scroll">
-<button aria-label="Dev login, admin panel" class="dev-login card" onclick="menuCloseAll();adminToggle()" type="button">
+<button aria-label="Dev login, admin panel" class="dev-login card" data-act="menuCloseAll,adminToggle" type="button">
 <span class="r-dev-ic"><svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-width="2" viewbox="0 0 24 24" width="18"><rect height="11" rx="2" width="16" x="4" y="10"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></span>
 <span class="r-dev-txt"><span class="card-name">DEV LOGIN</span><span class="card-desc">Admin panel</span></span><span class="card-link">ENTER →</span>
 </button>
@@ -267,11 +267,11 @@
 </div>
 <p class="hero-tagline">Builder.  Saint.  Creator.</p>
 <div class="hero-ctas">
-<button class="card-link cta" onclick="menuOpen('left')" type="button">APPS &amp; PROJECTS →</button>
-<button class="card-link cta cta-ghost" onclick="document.getElementById('guestbook').scrollIntoView({behavior:'smooth'})">GUEST ROOM →</button>
+<button class="card-link cta" data-act="menuOpen" data-arg="left" type="button">APPS &amp; PROJECTS →</button>
+<button class="card-link cta cta-ghost" data-scroll-to="guestbook">GUEST ROOM →</button>
 </div>
 <p aria-hidden="true" class="swipe-tip"><span>⟵ swipe for links</span><span>swipe for apps ⟶</span></p>
-<div class="scroll-arrow" onclick="document.getElementById('radio').scrollIntoView({behavior:'smooth'})" style="margin-top:4px">
+<div class="scroll-arrow" data-scroll-to="radio" style="margin-top:4px">
 <span></span><span></span><span></span>
 </div>
 </section>
@@ -303,7 +303,7 @@
 <section class="section reveal" id="radio">
 <h2 class="section-title">FCKOFF Radio</h2>
 <div class="radio-player" id="radioPlayer">
-<button aria-label="Play/Stop" class="radio-play-btn" id="radioBtn" onclick="toggleRadio()">
+<button aria-label="Play/Stop" class="radio-play-btn" id="radioBtn" data-act="toggleRadio">
 <!-- Play icon -->
 <svg fill="currentColor" height="16" id="iconPlay" viewbox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M8 5v14l11-7z"></path></svg>
 <!-- Stop icon -->
@@ -380,7 +380,7 @@
         </script>
 <div class="video-shell live-shell" data-channel="UCM0VQMsczcwBvCvABQPSCVg" data-embed="PCJgxw-EUG0" id="lofiShell">
 <a aria-label="StSola Lofi — Live Stream on YouTube" class="yt-facade" href="https://www.youtube.com/channel/UCM0VQMsczcwBvCvABQPSCVg/live" rel="noopener" target="_blank">
-<img alt="StSola Lofi — Live Stream" decoding="async" loading="lazy" onerror="lofiThumbFallback(this)" onload="lofiThumbCheck(this)" src="https://i.ytimg.com/vi/PCJgxw-EUG0/maxresdefault.jpg"/>
+<img alt="StSola Lofi — Live Stream" decoding="async" loading="lazy" data-lofi-thumb="" src="https://i.ytimg.com/vi/PCJgxw-EUG0/maxresdefault.jpg"/>
 <span class="yt-play"><svg fill="#fff" height="30" viewbox="0 0 24 24" width="30" xmlns="http://www.w3.org/2000/svg"><path d="M8 5v14l11-7z"></path></svg></span>
 </a>
 <span class="live-badge"><span class="live-dot"></span>LIVE</span>
@@ -420,7 +420,7 @@
 <!-- Name -->
 <div style="display:flex;flex-direction:column;gap:6px">
 <label style="font-size:0.85rem;letter-spacing:.15em;color:rgba(255,255,255,.4)">YOUR NAME</label>
-<input id="gb-name" maxlength="40" onblur="this.style.borderColor='rgba(255,255,255,.12)'" onfocus="this.style.borderColor='rgba(255,58,0,.5)'" placeholder="who are you..." style="
+<input id="gb-name" maxlength="40" data-focus-border="" placeholder="who are you..." style="
             background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);
             border-radius:8px;padding:10px 14px;color:#fff;font-family:inherit;font-size:1rem;
             outline:none;transition:border-color .2s;
@@ -429,7 +429,7 @@
 <!-- Message -->
 <div style="display:flex;flex-direction:column;gap:6px">
 <label style="font-size:0.85rem;letter-spacing:.15em;color:rgba(255,255,255,.4)">YOUR MESSAGE</label>
-<textarea id="gb-msg" maxlength="400" onblur="this.style.borderColor='rgba(255,255,255,.12)'" onfocus="this.style.borderColor='rgba(255,58,0,.5)'" placeholder="leave your mark..." rows="3" style="
+<textarea id="gb-msg" maxlength="400" data-focus-border="" placeholder="leave your mark..." rows="3" style="
             background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);
             border-radius:8px;padding:10px 14px;color:#fff;font-family:inherit;font-size:1rem;
             outline:none;resize:vertical;transition:border-color .2s;min-height:80px;
@@ -470,9 +470,9 @@
 <span class="gb-star active" data-val="5">★</span>
 </div>
 </div>
-<div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><label for="gb-website">Website</label><input autocomplete="off" id="gb-website" name="website" tabindex="-1" type="text" value=""/></div>
+<div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><label for="gb-hpx">Leave this empty</label><input autocomplete="off" data-1p-ignore="" data-lpignore="true" id="gb-hpx" name="hp_field_x" tabindex="-1" type="text" value=""/></div>
 <!-- Submit -->
-<button class="card-link" id="gb-submit" onclick="gbSubmit()" style="align-self:flex-start;font-size:1.1rem;padding:10px 28px;cursor:pointer;border:none">
+<button class="card-link" id="gb-submit" data-act="gbSubmit" style="align-self:flex-start;font-size:1.1rem;padding:10px 28px;cursor:pointer;border:none">
           SIGN IT →
         </button>
 <div id="gb-msg-status" style="font-size:.9rem;color:#2bff9e;display:none">dropped. ✓</div>
@@ -485,13 +485,13 @@
 </div><!-- /guestroom-inner -->
 </div><!-- /guestroom-outer -->
 <!-- ══ FOOTER ══ -->
-<footer id="footer"><div class="tip-row footer-tips" id="tip-bar"><button class="tip-btn tip-btn-sol" onclick="tipCopy('sol')" title="Tip with SOL">
+<footer id="footer"><div class="tip-row footer-tips" id="tip-bar"><button class="tip-btn tip-btn-sol" data-act="tipCopy" data-arg="sol" title="Tip with SOL">
 <!-- Solana logo -->
 <svg fill="none" height="13" viewbox="0 0 128 128" width="13" xmlns="http://www.w3.org/2000/svg">
 <path d="M21.7 94.6a3.6 3.6 0 0 1 2.5-1H123a1.8 1.8 0 0 1 1.3 3.1L105.9 115a3.6 3.6 0 0 1-2.5 1H4.6a1.8 1.8 0 0 1-1.3-3.1l18.4-18.3ZM21.7 13a3.6 3.6 0 0 1 2.5-1H123a1.8 1.8 0 0 1 1.3 3L105.9 33.4a3.6 3.6 0 0 1-2.5 1H4.6A1.8 1.8 0 0 1 3.3 31L21.7 13ZM105.9 53.6a3.6 3.6 0 0 0-2.5-1H4.6a1.8 1.8 0 0 0-1.3 3.1L21.7 74a3.6 3.6 0 0 0 2.5 1H123a1.8 1.8 0 0 0 1.3-3.1L105.9 53.6Z" fill="#14f195"></path>
 </svg>
       TIP SOL
-    </button><button class="tip-btn tip-btn-eth" onclick="tipCopy('eth')" title="Tip with ETH">
+    </button><button class="tip-btn tip-btn-eth" data-act="tipCopy" data-arg="eth" title="Tip with ETH">
 <svg fill="none" height="13" viewbox="0 0 32 52" width="11" xmlns="http://www.w3.org/2000/svg">
 <path d="M16 0L0 26.5l16 9.5 16-9.5L16 0Z" fill="#a8b4f8"></path>
 <path d="M16 39.5L0 30l16 22 16-22-16 9.5Z" fill="#a8b4f8" opacity=".7"></path>
@@ -506,17 +506,17 @@
     </a></div>
 <div class="footer-name">St Sola</div>
 <p class="footer-tagline">LOYALTY OVER BULLSHIT 🧠📡</p>
-<a href="mailto:info@stsola.us" onmouseout="this.style.borderColor='rgba(255,215,0,.3)'" onmouseover="this.style.borderColor='#ffd700'" style="font-size:1.2rem;color:#ffd700;letter-spacing:.15em;border-bottom:1px solid rgba(255,215,0,.3);transition:border-color .2s">info@stsola.us</a>
-<button onclick="adminToggle()" onmouseout="this.style.color='rgba(255,255,255,.1)'" onmouseover="this.style.color='rgba(255,58,0,.35)'" style="background:none;border:none;color:rgba(255,255,255,.1);font-size:.7rem;letter-spacing:.2em;cursor:pointer;padding:4px 8px;transition:color .2s;font-family:'VT323',monospace;margin-top:4px">[ admin ]</button>
+<a href="mailto:info@stsola.us" data-hover="borderColor|#ffd700|rgba(255,215,0,.3)" style="font-size:1.2rem;color:#ffd700;letter-spacing:.15em;border-bottom:1px solid rgba(255,215,0,.3);transition:border-color .2s">info@stsola.us</a>
+<button data-act="adminToggle" data-hover="color|rgba(255,58,0,.35)|rgba(255,255,255,.1)" style="background:none;border:none;color:rgba(255,255,255,.1);font-size:.7rem;letter-spacing:.2em;cursor:pointer;padding:4px 8px;transition:color .2s;font-family:'VT323',monospace;margin-top:4px">[ admin ]</button>
 </footer>
 </main><!-- /scroll-root -->
 <!-- TIP MODAL -->
-<div id="tip-modal" onclick="if(event.target===this)tipModalClose()">
+<div id="tip-modal" data-act-self="tipModalClose">
 <div class="tip-modal-box">
 <div class="tip-modal-title" id="tip-modal-title"></div>
 <div class="tip-modal-addr" id="tip-modal-addr"></div>
-<button class="tip-modal-copy" id="tip-modal-copy" onclick="tipModalCopy()">COPY ADDRESS</button>
-<button class="tip-modal-close" onclick="tipModalClose()">close</button>
+<button class="tip-modal-copy" id="tip-modal-copy" data-act="tipModalCopy">COPY ADDRESS</button>
+<button class="tip-modal-close" data-act="tipModalClose">close</button>
 </div>
 </div>
 <!-- ══ ADMIN OVERLAY ══ -->
@@ -529,9 +529,9 @@
 <label style="font-size:.8rem;color:rgba(255,255,255,.35);letter-spacing:.15em">ACCESS CODE</label>
 <input autocomplete="off" class="admin-input" id="admin-code-input" placeholder="enter code..." type="password"/>
 </div>
-<button class="card-link" onclick="adminLogin()" style="align-self:center;cursor:pointer;border:none;font-size:1.1rem;padding:10px 28px">ENTER →</button>
+<button class="card-link" data-act="adminLogin" style="align-self:center;cursor:pointer;border:none;font-size:1.1rem;padding:10px 28px">ENTER →</button>
 <div id="admin-login-err" style="color:#ff3a00;text-align:center;font-size:.9rem;display:none">wrong code.</div>
-<button onclick="adminClose()" style="background:none;border:none;color:rgba(255,255,255,.25);font-size:.9rem;cursor:pointer;text-align:center;font-family:'VT323',monospace;letter-spacing:.1em">cancel</button>
+<button data-act="adminClose" style="background:none;border:none;color:rgba(255,255,255,.25);font-size:.9rem;cursor:pointer;text-align:center;font-family:'VT323',monospace;letter-spacing:.1em">cancel</button>
 </div>
 </div>
 <!-- Dashboard (shown after login) -->
@@ -539,8 +539,8 @@
 <div class="admin-header">
 <div class="admin-title">ADMIN PANEL</div>
 <div style="display:flex;gap:10px">
-<button class="admin-close" onclick="adminLogout()">LOGOUT</button>
-<button class="admin-close" onclick="adminClose()">CLOSE ✕</button>
+<button class="admin-close" data-act="adminLogout">LOGOUT</button>
+<button class="admin-close" data-act="adminClose">CLOSE ✕</button>
 </div>
 </div>
 <div class="admin-body">
@@ -561,7 +561,7 @@
 <textarea class="admin-textarea" id="admin-profile-pinned" maxlength="300" placeholder="Welcome to the guestbook. Leave your mark."></textarea>
 </div>
 <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-<button class="card-link" onclick="adminSaveProfile()" style="cursor:pointer;border:none;font-size:1.1rem;padding:10px 24px">SAVE PROFILE →</button>
+<button class="card-link" data-act="adminSaveProfile" style="cursor:pointer;border:none;font-size:1.1rem;padding:10px 24px">SAVE PROFILE →</button>
 <span id="admin-profile-status" style="color:#2bff9e;font-size:.9rem;display:none">saved ✓</span>
 </div>
 </div>
@@ -579,7 +579,7 @@
 <input class="admin-input" id="admin-tip-eth" maxlength="100" placeholder="Ethereum wallet address..." type="text"/>
 </div>
 <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-<button class="card-link" onclick="adminSaveTips()" style="cursor:pointer;border:none;font-size:1.1rem;padding:10px 24px">SAVE ADDRESSES →</button>
+<button class="card-link" data-act="adminSaveTips" style="cursor:pointer;border:none;font-size:1.1rem;padding:10px 24px">SAVE ADDRESSES →</button>
 <span id="admin-tips-status" style="color:#2bff9e;font-size:.9rem;display:none">saved ✓</span>
 </div>
 </div>
@@ -592,8 +592,9 @@
 </div>
 </div>
 </div>
-<script src="assets/legacy.js?v=r1031"></script>
+<script src="assets/legacy.js?v=r1032"></script>
 <script defer="" src="assets/app.js?v=r1031"></script>
 <script defer="" src="assets/services.js?v=r1031"></script>
+<script defer="" src="assets/bind.js?v=r1032"></script>
 </body>
 </html>

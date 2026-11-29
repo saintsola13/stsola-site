@@ -1,0 +1,9 @@
+# Section shortcuts that used to resolve (soft-200 homepage) before 404.html existed; keep them working.
+/null            /#null-society  301
+/null-society    /#null-society  301
+/guestbook       /#guestbook     301
+/guestroom       /#guestbook     301
+/radio           /#radio         301
+/lofi            /#lofi          301
+/home            /               301
+/index           /               301
