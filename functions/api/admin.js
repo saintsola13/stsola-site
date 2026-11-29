@@ -82,7 +82,74 @@ function tooMany(until) {
 const SOL_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;   // base58, 32-44 chars
 const ETH_RE = /^0x[0-9a-fA-F]{40}$/;             // 0x + 40 hex
 
+// ── Cloudflare Access (email one-time PIN) admin auth ──
+// /api/manage is behind the Access app "stsola.com admin (email code)" (stsola.com/admin + stsola.com/api/manage).
+// Access adds a signed JWT (Cf-Access-Jwt-Assertion header / CF_Authorization cookie); we verify it here as well:
+// RS256 signature against the team's public certs, issuer, this app's AUD, expiry, and the single allowed email.
+const ACCESS_TEAM   = "https://stsola.cloudflareaccess.com";
+const ACCESS_AUD    = "989a0d55b7c2c72c09f366f06f6c039279cbcd966b3e35e115eaa4d5116c23ff";
+const ACCESS_EMAILS = ["saintsola13@gmail.com"];
+const ACCESS_SKEW_S = 60;
+let accessCerts = { at: 0, keys: null };
+
+async function accessKeys(force) {
+  if (!force && accessCerts.keys && Date.now() - accessCerts.at < 10 * 60 * 1000) return accessCerts.keys;
+  const r = await fetch(ACCESS_TEAM + "/cdn-cgi/access/certs", { cf: { cacheTtl: 300 } });
+  if (!r.ok) throw new Error("certs " + r.status);
+  const j = await r.json();
+  accessCerts = { at: Date.now(), keys: Array.isArray(j.keys) ? j.keys : [] };
+  return accessCerts.keys;
+}
+
+function b64urlBytes(s) {
+  const b = atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4));
+  const out = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+  return out;
+}
+const b64urlJson = (s) => JSON.parse(new TextDecoder().decode(b64urlBytes(s)));
+
+function accessToken(request) {
+  const h = request.headers.get("Cf-Access-Jwt-Assertion");
+  if (h) return h.trim();
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)CF_Authorization=([^;]+)/);
+  return m ? m[1].trim() : "";
+}
+
+// Returns the verified email, or "" (never throws).
+async function verifyAccess(request) {
+  try {
+    const tok = accessToken(request);
+    const parts = tok.split(".");
+    if (parts.length !== 3 || tok.length > 8192) return "";
+    const header = b64urlJson(parts[0]);
+    if (header.alg !== "RS256" || !header.kid) return "";
+    let jwk = (await accessKeys(false)).find((k) => k.kid === header.kid);
+    if (!jwk) jwk = (await accessKeys(true)).find((k) => k.kid === header.kid);
+    if (!jwk || jwk.kty !== "RSA") return "";
+    const key = await crypto.subtle.importKey("jwk", { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(parts[2]),
+      new TextEncoder().encode(parts[0] + "." + parts[1]));
+    if (!ok) return "";
+    const c = b64urlJson(parts[1]);
+    const now = Math.floor(Date.now() / 1000);
+    const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
+    if (c.iss !== ACCESS_TEAM || !aud.includes(ACCESS_AUD)) return "";
+    if (typeof c.exp !== "number" || c.exp + ACCESS_SKEW_S < now) return "";
+    if (typeof c.nbf === "number" && c.nbf - ACCESS_SKEW_S > now) return "";
+    const email = typeof c.email === "string" ? c.email.toLowerCase() : "";
+    return ACCESS_EMAILS.includes(email) ? email : "";
+  } catch { return ""; }
+}
+
+// /api/admin: public profile/tips reads + ADMIN_TOKEN bearer auth (temporary fallback until the Access login is confirmed).
 export async function onRequest(context) {
+  return handleAdmin(context, "token");
+}
+
+// mode "token" (/api/admin) or "access" (/api/manage, Cloudflare Access email code).
+export async function handleAdmin(context, mode) {
   const { request, env } = context;
   const kv  = env.GUESTBOOK;
   const url = new URL(request.url);
@@ -108,7 +175,7 @@ export async function onRequest(context) {
 
   // ── ALL OTHER ROUTES: require auth ──
   // Fail closed when the ADMIN_TOKEN secret is missing (e.g. preview deployments): no compare, no fallback.
-  if (!getToken(env)) return jsonResp({ error: "Admin not configured" }, 503);
+  if (mode !== "access" && !getToken(env)) return jsonResp({ error: "Admin not configured" }, 503);
   const rlKey = await ipKey(request);
   // Primary: atomic DO limiter. Every credential check reserves a slot BEFORE the compare, so concurrent
   // guesses cannot race past it: 5 per IP, then 30s, 60s, 120s ... capped 15 min; resets after 15 min idle.
@@ -121,7 +188,9 @@ export async function onRequest(context) {
     });
   }
   if (!g.ok) return tooMany(Date.now() + (g.retryAfter || 1) * 1000);
-  if (!(await checkAuth(request, env))) return jsonResp({ error: "Unauthorized" }, 401);
+  if (mode === "access") {
+    if (!(await verifyAccess(request))) return jsonResp({ error: "Forbidden" }, 403);
+  } else if (!(await checkAuth(request, env))) return jsonResp({ error: "Unauthorized" }, 401);
   await guardReset(env, "adm", rlKey);
 
   // GET /api/admin?action=csp  — CSP report-only counts (directive|blocked origin per day), read-only, admin only
