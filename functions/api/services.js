@@ -118,7 +118,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (clean(body.website, 200) || (Number.isFinite(t) && t < MIN_FILL_MS)) return json({ ok: true });
 
   // Rate limit per IP (hashed, never stored raw).
-  const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("x-forwarded-for") || "unknown";
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const ipHash = (await sha256("svc|" + ip)).slice(0, 32);
   const rlKey = RL_PREFIX + ipHash;
   const used = parseInt((await kv.get(rlKey)) || "0", 10) || 0;

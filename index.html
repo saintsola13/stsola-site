@@ -21,12 +21,7 @@
 <!-- Google Analytics -->
 <!-- Google tag (gtag.js) -->
 <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-QTEKXNP9S3"></script>
-<script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-QTEKXNP9S3');
-  </script>
+<script src="assets/gtag-init.js?v=r1033"></script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link crossorigin="" href="https://api.coingecko.com" rel="preconnect"/>
@@ -368,16 +363,7 @@
 <section class="section reveal" id="lofi">
 <h2 class="section-title">StSola Lofi</h2>
 <div class="embed-col">
-<script>
-          /* Lofi preview image: maxresdefault -> hqdefault -> local Saint art. YouTube serves a 120x90 grey placeholder for missing sizes, so treat that as a miss too. */
-          function lofiThumbFallback(img) {
-            var s = img.getAttribute('src') || '';
-            if (s.indexOf('maxresdefault') !== -1) img.src = 'https://i.ytimg.com/vi/PCJgxw-EUG0/hqdefault.jpg';
-            else if (s.indexOf('i.ytimg.com') !== -1) img.src = 'assets/saint-losangeles.jpg';
-            else { img.onerror = null; img.style.visibility = 'hidden'; }
-          }
-          function lofiThumbCheck(img) { if (img.naturalWidth && img.naturalWidth <= 120 && (img.getAttribute('src') || '').indexOf('i.ytimg.com') !== -1) lofiThumbFallback(img); }
-        </script>
+<script src="assets/lofi-fallback.js?v=r1033"></script>
 <div class="video-shell live-shell" data-channel="UCM0VQMsczcwBvCvABQPSCVg" data-embed="PCJgxw-EUG0" id="lofiShell">
 <a aria-label="StSola Lofi — Live Stream on YouTube" class="yt-facade" href="https://www.youtube.com/channel/UCM0VQMsczcwBvCvABQPSCVg/live" rel="noopener" target="_blank">
 <img alt="StSola Lofi — Live Stream" decoding="async" loading="lazy" data-lofi-thumb="" src="https://i.ytimg.com/vi/PCJgxw-EUG0/maxresdefault.jpg"/>
@@ -595,6 +581,6 @@
 <script src="assets/legacy.js?v=r1032"></script>
 <script defer="" src="assets/app.js?v=r1031"></script>
 <script defer="" src="assets/services.js?v=r1031"></script>
-<script defer="" src="assets/bind.js?v=r1032"></script>
+<script defer="" src="assets/bind.js?v=r1033"></script>
 </body>
 </html>
