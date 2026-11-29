@@ -139,16 +139,10 @@
       document.addEventListener('DOMContentLoaded', gbLoad);
 
       // ── ADMIN PANEL ──────────────────────────────────
-      var ADMIN_SESS_KEY = 'stsola_admin_tok';
-      // 'access' = signed in with the Cloudflare Access email code (/api/manage, no token kept in the browser);
-      // 'token'  = legacy ADMIN_TOKEN (temporary fallback).
-      var ADMIN_MODE = null;
-      function adminApi(q) { return (ADMIN_MODE === 'access' ? '/api/manage' : '/api/admin') + (q || ''); }
-      function adminHdrs(h) {
-        h = h || {};
-        if (ADMIN_MODE !== 'access') h['Authorization'] = 'Bearer ' + sessionStorage.getItem(ADMIN_SESS_KEY);
-        return h;
-      }
+      // Admin = Cloudflare Access email code only (stsola.com/admin); API calls go to /api/manage (no token in the browser).
+      function adminApi(q) { return '/api/manage' + (q || ''); }
+      function adminHdrs(h) { return h || {}; }
+      try { sessionStorage.removeItem('stsola_admin_tok'); } catch (e) {}
       function adminShowDash() {
         document.getElementById('admin-login').style.display = 'none';
         document.getElementById('admin-dashboard').style.display = 'flex';
@@ -167,18 +161,12 @@
         } else {
           overlay.classList.add('open');
           document.getElementById('tip-bar').style.display = 'none';
-          var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
-          if (tok) {
-            ADMIN_MODE = 'token';
-            adminShowDash();
-          } else {
-            document.getElementById('admin-login').style.display = 'flex';
-            document.getElementById('admin-dashboard').style.display = 'none';
-            // Already signed in with the email code? (no redirect follow: an Access login redirect means "not signed in")
-            fetch('/api/manage', { redirect: 'manual', credentials: 'same-origin', cache: 'no-store' })
-              .then(function(r) { if (r.ok) { ADMIN_MODE = 'access'; adminShowDash(); } })
-              .catch(function() {});
-          }
+          document.getElementById('admin-login').style.display = 'flex';
+          document.getElementById('admin-dashboard').style.display = 'none';
+          // Already signed in with the email code? (no redirect follow: an Access login redirect means "not signed in")
+          fetch('/api/manage', { redirect: 'manual', credentials: 'same-origin', cache: 'no-store' })
+            .then(function(r) { if (r.ok) adminShowDash(); })
+            .catch(function() {});
         }
       }
 
@@ -187,40 +175,8 @@
         document.getElementById('tip-bar').style.display = 'flex';
       }
 
-      function adminLogin() {
-        var code = document.getElementById('admin-code-input').value.trim();
-        if (!code) return;
-        // Validate by calling a protected endpoint
-        fetch('/api/admin', { headers: { 'Authorization': 'Bearer ' + code } })
-          .then(function(r) {
-            if (!r.ok) {
-              document.getElementById('admin-login-err').style.display = 'block';
-              return null;
-            }
-            return r.json();
-          })
-          .then(function(data) {
-            if (!data) return;
-            document.getElementById('admin-login-err').style.display = 'none';
-            sessionStorage.setItem(ADMIN_SESS_KEY, code);
-            ADMIN_MODE = 'token';
-            document.getElementById('admin-login').style.display = 'none';
-            document.getElementById('admin-dashboard').style.display = 'flex';
-            adminRenderComments(data);
-            adminLoadProfile();
-          })
-          .catch(function() {
-            document.getElementById('admin-login-err').style.display = 'block';
-          });
-      }
-
       function adminLogout() {
-        sessionStorage.removeItem(ADMIN_SESS_KEY);
-        if (ADMIN_MODE === 'access') { ADMIN_MODE = null; window.location.href = '/cdn-cgi/access/logout'; return; }
-        ADMIN_MODE = null;
-        document.getElementById('admin-dashboard').style.display = 'none';
-        document.getElementById('admin-login').style.display = 'flex';
-        document.getElementById('admin-code-input').value = '';
+        window.location.href = '/cdn-cgi/access/logout';
       }
 
       function adminLoadProfile() {
@@ -347,10 +303,6 @@
           .catch(function(){});
       }
 
-      // Enter key on login input
-      document.getElementById('admin-code-input').addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') adminLogin();
-      });
 
       // Back from the email-code login (stsola.com/admin -> /?admin=1): open the panel, then clean the URL.
       if (/[?&]admin=1(&|$)/.test(window.location.search)) {

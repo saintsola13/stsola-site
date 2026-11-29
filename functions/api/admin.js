@@ -31,7 +31,7 @@ async function guardReset(env, scope, key) {
 }
 
 const ENTRY_PREFIX = "entry:";
-// Admin auth requires the ADMIN_TOKEN secret (Cloudflare Pages env var, secret_text). No fallback: fail closed if unset.
+// Admin auth = Cloudflare Access email code only (see verifyAccess below); no bearer token.
 
 function jsonResp(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -40,29 +40,8 @@ function jsonResp(data, status = 200) {
   });
 }
 
-const MIN_TOKEN_LEN = 24;
-function getToken(env) {
-  const t = typeof env.ADMIN_TOKEN === "string" ? env.ADMIN_TOKEN.trim() : "";
-  return t.length >= MIN_TOKEN_LEN ? t : "";
-}
-
 async function digest(str) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)));
-}
-
-// Constant-time compare: hash both sides to fixed 32 bytes, then XOR-accumulate (no early exit).
-async function safeEqual(a, b) {
-  const [x, y] = await Promise.all([digest("adm|" + a), digest("adm|" + b)]);
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
-}
-
-async function checkAuth(request, env) {
-  const token = getToken(env);
-  if (!token) return false; // fail closed: never compare against an empty/missing secret
-  const auth = request.headers.get("Authorization") || "";
-  return safeEqual(auth, `Bearer ${token}`);
 }
 
 async function ipKey(request) {
@@ -143,12 +122,12 @@ async function verifyAccess(request) {
   } catch { return ""; }
 }
 
-// /api/admin: public profile/tips reads + ADMIN_TOKEN bearer auth (temporary fallback until the Access login is confirmed).
+// /api/admin: public profile/tips reads only; everything else 401 (admin lives at /api/manage behind Access).
 export async function onRequest(context) {
-  return handleAdmin(context, "token");
+  return handleAdmin(context, "public");
 }
 
-// mode "token" (/api/admin) or "access" (/api/manage, Cloudflare Access email code).
+// mode "public" (/api/admin: reads only) or "access" (/api/manage, Cloudflare Access email code).
 export async function handleAdmin(context, mode) {
   const { request, env } = context;
   const kv  = env.GUESTBOOK;
@@ -174,8 +153,8 @@ export async function handleAdmin(context, mode) {
   }
 
   // ── ALL OTHER ROUTES: require auth ──
-  // Fail closed when the ADMIN_TOKEN secret is missing (e.g. preview deployments): no compare, no fallback.
-  if (mode !== "access" && !getToken(env)) return jsonResp({ error: "Admin not configured" }, 503);
+  // Admin actions only via /api/manage (Cloudflare Access email code). The old ADMIN_TOKEN bearer login is removed.
+  if (mode !== "access") return jsonResp({ error: "Unauthorized" }, 401);
   const rlKey = await ipKey(request);
   // Primary: atomic DO limiter. Every credential check reserves a slot BEFORE the compare, so concurrent
   // guesses cannot race past it: 5 per IP, then 30s, 60s, 120s ... capped 15 min; resets after 15 min idle.
@@ -188,9 +167,7 @@ export async function handleAdmin(context, mode) {
     });
   }
   if (!g.ok) return tooMany(Date.now() + (g.retryAfter || 1) * 1000);
-  if (mode === "access") {
-    if (!(await verifyAccess(request))) return jsonResp({ error: "Forbidden" }, 403);
-  } else if (!(await checkAuth(request, env))) return jsonResp({ error: "Unauthorized" }, 401);
+  if (!(await verifyAccess(request))) return jsonResp({ error: "Forbidden" }, 403);
   await guardReset(env, "adm", rlKey);
 
   // GET /api/admin?action=csp  — CSP report-only counts (directive|blocked origin per day), read-only, admin only
