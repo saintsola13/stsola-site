@@ -140,6 +140,24 @@
 
       // ── ADMIN PANEL ──────────────────────────────────
       var ADMIN_SESS_KEY = 'stsola_admin_tok';
+      // 'access' = signed in with the Cloudflare Access email code (/api/manage, no token kept in the browser);
+      // 'token'  = legacy ADMIN_TOKEN (temporary fallback).
+      var ADMIN_MODE = null;
+      function adminApi(q) { return (ADMIN_MODE === 'access' ? '/api/manage' : '/api/admin') + (q || ''); }
+      function adminHdrs(h) {
+        h = h || {};
+        if (ADMIN_MODE !== 'access') h['Authorization'] = 'Bearer ' + sessionStorage.getItem(ADMIN_SESS_KEY);
+        return h;
+      }
+      function adminShowDash() {
+        document.getElementById('admin-login').style.display = 'none';
+        document.getElementById('admin-dashboard').style.display = 'flex';
+        adminLoadProfile();
+        adminLoadTips();
+        adminLoadComments();
+      }
+      // Email-code login: stsola.com/admin is gated by Cloudflare Access and returns to /?admin=1.
+      function adminEmailLogin() { window.location.href = '/admin'; }
 
       function adminToggle() {
         var overlay = document.getElementById('admin-overlay');
@@ -151,14 +169,15 @@
           document.getElementById('tip-bar').style.display = 'none';
           var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
           if (tok) {
-            document.getElementById('admin-login').style.display = 'none';
-            document.getElementById('admin-dashboard').style.display = 'flex';
-            adminLoadProfile();
-            adminLoadTips();
-            adminLoadComments();
+            ADMIN_MODE = 'token';
+            adminShowDash();
           } else {
             document.getElementById('admin-login').style.display = 'flex';
             document.getElementById('admin-dashboard').style.display = 'none';
+            // Already signed in with the email code? (no redirect follow: an Access login redirect means "not signed in")
+            fetch('/api/manage', { redirect: 'manual', credentials: 'same-origin', cache: 'no-store' })
+              .then(function(r) { if (r.ok) { ADMIN_MODE = 'access'; adminShowDash(); } })
+              .catch(function() {});
           }
         }
       }
@@ -184,6 +203,7 @@
             if (!data) return;
             document.getElementById('admin-login-err').style.display = 'none';
             sessionStorage.setItem(ADMIN_SESS_KEY, code);
+            ADMIN_MODE = 'token';
             document.getElementById('admin-login').style.display = 'none';
             document.getElementById('admin-dashboard').style.display = 'flex';
             adminRenderComments(data);
@@ -196,14 +216,15 @@
 
       function adminLogout() {
         sessionStorage.removeItem(ADMIN_SESS_KEY);
+        if (ADMIN_MODE === 'access') { ADMIN_MODE = null; window.location.href = '/cdn-cgi/access/logout'; return; }
+        ADMIN_MODE = null;
         document.getElementById('admin-dashboard').style.display = 'none';
         document.getElementById('admin-login').style.display = 'flex';
         document.getElementById('admin-code-input').value = '';
       }
 
       function adminLoadProfile() {
-        var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
-        fetch('/api/admin?action=profile', { headers: { 'Authorization': 'Bearer ' + tok } })
+        fetch(adminApi('?action=profile'), { headers: adminHdrs() })
           .then(function(r){ return r.json(); })
           .then(function(p) {
             document.getElementById('admin-profile-name').value   = p.name   || '';
@@ -214,8 +235,7 @@
       }
 
       function adminLoadComments() {
-        var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
-        fetch('/api/admin', { headers: { 'Authorization': 'Bearer ' + tok } })
+        fetch(adminApi(''), { headers: adminHdrs() })
           .then(function(r){ return r.json(); })
           .then(adminRenderComments)
           .catch(function(){
@@ -255,10 +275,9 @@
         var row = btn.closest('.admin-comment-row');
         var key = row.dataset.key;
         if (!confirm('Delete this comment?')) return;
-        var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
-        fetch('/api/admin?key=' + encodeURIComponent(key), {
+        fetch(adminApi('?key=' + encodeURIComponent(key)), {
           method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + tok }
+          headers: adminHdrs()
         }).then(function(r){ return r.json(); })
           .then(function(d) {
             if (d.ok) {
@@ -272,8 +291,7 @@
       }
 
       function adminLoadTips() {
-        var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
-        fetch('/api/admin?action=tips', { headers: { 'Authorization': 'Bearer ' + tok } })
+        fetch(adminApi('?action=tips'), { headers: adminHdrs() })
           .then(function(r){ return r.json(); })
           .then(function(d) {
             document.getElementById('admin-tip-sol').value = d.sol || '';
@@ -283,14 +301,13 @@
       }
 
       function adminSaveTips() {
-        var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
         var tips = {
           sol: document.getElementById('admin-tip-sol').value.trim(),
           eth: document.getElementById('admin-tip-eth').value.trim(),
         };
-        fetch('/api/admin?action=tips', {
+        fetch(adminApi('?action=tips'), {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+          headers: adminHdrs({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(tips)
         }).then(function(r){ return r.json(); })
           .then(function(d) {
@@ -309,15 +326,14 @@
       }
 
       function adminSaveProfile() {
-        var tok = sessionStorage.getItem(ADMIN_SESS_KEY);
         var profile = {
           name:   document.getElementById('admin-profile-name').value.trim(),
           bio:    document.getElementById('admin-profile-bio').value.trim(),
           pinned: document.getElementById('admin-profile-pinned').value.trim(),
         };
-        fetch('/api/admin?action=profile', {
+        fetch(adminApi('?action=profile'), {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+          headers: adminHdrs({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(profile)
         }).then(function(r){ return r.json(); })
           .then(function(d) {
@@ -335,6 +351,14 @@
       document.getElementById('admin-code-input').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') adminLogin();
       });
+
+      // Back from the email-code login (stsola.com/admin -> /?admin=1): open the panel, then clean the URL.
+      if (/[?&]admin=1(&|$)/.test(window.location.search)) {
+        try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) {}
+        document.addEventListener('DOMContentLoaded', function() {
+          if (!document.getElementById('admin-overlay').classList.contains('open')) adminToggle();
+        });
+      }
     
 /* ===== verbatim legacy: tips ===== */
 

@@ -3,7 +3,7 @@
   'use strict';
   /* Only these page functions can be triggered from data-act / data-act-self (no arbitrary window[name]). */
   var ACTS = {
-    adminClose: 1, adminDelete: 1, adminLogin: 1, adminLogout: 1, adminSaveProfile: 1, adminSaveTips: 1, adminToggle: 1,
+    adminClose: 1, adminDelete: 1, adminEmailLogin: 1, adminLogin: 1, adminLogout: 1, adminSaveProfile: 1, adminSaveTips: 1, adminToggle: 1,
     gbSubmit: 1, menuCloseAll: 1, menuOpen: 1, tipCopy: 1, tipModalClose: 1, tipModalCopy: 1, toggleFlux: 1, toggleRadio: 1,
     lofiThumbCheck: 1, lofiThumbFallback: 1
   };
