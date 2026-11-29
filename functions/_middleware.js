@@ -14,7 +14,8 @@ const BLOCKED = [
 export async function onRequest(context) {
   let path = new URL(context.request.url).pathname;
   try { path = decodeURIComponent(path); } catch {}
-  path = path.replace(/\/{2,}/g, "/");
+  path = path.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
+  if (path.length > 1) path = path.replace(/\/+$/, ""); // "/wrangler.toml/" and "/.wrangler/cache/pages.json/" match too
   if (!BLOCKED.some((re) => re.test(path))) return context.next();
   let body = "Not found";
   let type = "text/plain; charset=utf-8";
