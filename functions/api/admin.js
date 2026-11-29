@@ -14,10 +14,9 @@ const RL_FREE     = 5;
 const RL_WINDOW_S = 15 * 60;
 const RL_BASE_S   = 30;
 const RL_CAP_S    = 15 * 60;
-const memRL = new Map(); // per-isolate cache for the KV fallback limiter
 
 // Atomic limiter: stsola-guard Durable Object (one instance per scope + hashed IP, requests serialized).
-// Returns null if the binding is missing/unreachable, so callers fall back to the KV limiter.
+// Returns null if the binding is missing/unreachable/non-OK; admin auth then fails closed (503, no KV fallback).
 async function guard(env, scope, key, opts) {
   if (!env.GUARD) return null;
   try {
@@ -72,27 +71,6 @@ async function ipKey(request) {
   return RL_PREFIX + [...h.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function readRL(kv, key) {
-  const now = Date.now();
-  let st = memRL.get(key);
-  const fromKV = await kv.get(key, { type: "json" }).catch(() => null);
-  if (fromKV && (!st || (fromKV.n || 0) > (st.n || 0))) st = fromKV;
-  if (!st || now - (st.first || 0) > RL_WINDOW_S * 1000 && now >= (st.until || 0)) return { n: 0, first: now, until: 0 };
-  return st;
-}
-
-async function noteFailure(kv, key, st) {
-  const now = Date.now();
-  const n = (st.n || 0) + 1;
-  let until = 0;
-  if (n >= RL_FREE) until = now + Math.min(RL_CAP_S, RL_BASE_S * 2 ** (n - RL_FREE)) * 1000;
-  const next = { n, first: st.first || now, until };
-  memRL.set(key, next);
-  const ttl = Math.max(60, Math.ceil(Math.max(until - now, RL_WINDOW_S * 1000) / 1000) + 60);
-  await kv.put(key, JSON.stringify(next), { expirationTtl: ttl }).catch(() => {});
-  return next;
-}
-
 function tooMany(until) {
   const secs = Math.max(1, Math.ceil((until - Date.now()) / 1000));
   return new Response(JSON.stringify({ error: "Too many attempts. Try again later." }), {
@@ -135,20 +113,23 @@ export async function onRequest(context) {
   // Primary: atomic DO limiter. Every credential check reserves a slot BEFORE the compare, so concurrent
   // guesses cannot race past it: 5 per IP, then 30s, 60s, 120s ... capped 15 min; resets after 15 min idle.
   const g = await guard(env, "adm", rlKey, { mode: "backoff", limit: RL_FREE, windowS: RL_WINDOW_S, baseS: RL_BASE_S, capS: RL_CAP_S });
-  if (g) {
-    if (!g.ok) return tooMany(Date.now() + (g.retryAfter || 1) * 1000);
-    if (!(await checkAuth(request, env))) return jsonResp({ error: "Unauthorized" }, 401);
-    await guardReset(env, "adm", rlKey);
-  } else {
-    // Fallback (guard unavailable): previous KV limiter.
-    const rl = await readRL(kv, rlKey);
-    if (rl.until && Date.now() < rl.until) return tooMany(rl.until);
-    if (!(await checkAuth(request, env))) {
-      const st = await noteFailure(kv, rlKey, rl);
-      if (st.until) return tooMany(st.until);
-      return jsonResp({ error: "Unauthorized" }, 401);
-    }
-    if (rl.n) { memRL.delete(rlKey); context.waitUntil?.(kv.delete(rlKey).catch(() => {})); }
+  // Fail closed: if the limiter is unavailable (missing binding, error, non-OK, malformed reply) no credential is checked.
+  if (!g || typeof g.ok !== "boolean") {
+    return new Response(JSON.stringify({ error: "Admin temporarily unavailable" }), {
+      status: 503,
+      headers: { ...CORS, "Content-Type": "application/json", "Retry-After": "60", "Cache-Control": "no-store" },
+    });
+  }
+  if (!g.ok) return tooMany(Date.now() + (g.retryAfter || 1) * 1000);
+  if (!(await checkAuth(request, env))) return jsonResp({ error: "Unauthorized" }, 401);
+  await guardReset(env, "adm", rlKey);
+
+  // GET /api/admin?action=csp  — CSP report-only counts (directive|blocked origin per day), read-only, admin only
+  if (request.method === "GET" && action === "csp") {
+    try {
+      const r = await env.GUARD.get(env.GUARD.idFromName("csp-counts")).fetch("https://guard/", { method: "POST", body: JSON.stringify({ op: "cspSummary" }) });
+      return jsonResp(r.ok ? await r.json() : {}, r.ok ? 200 : 502);
+    } catch { return jsonResp({ error: "unavailable" }, 502); }
   }
 
   // GET /api/admin  — list all entries (admin view, includes _key for delete)
