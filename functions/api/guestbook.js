@@ -15,6 +15,21 @@ const RL_MAX          = 5;         // posts per IP per window
 const RL_WINDOW       = 10 * 60;   // seconds
 const TG_TOKEN_RE     = /^\d{5,15}:[A-Za-z0-9_-]{30,64}$/;
 
+// Atomic limiter: stsola-guard Durable Object (one instance per scope + hashed IP, requests serialized).
+// Returns null if the binding is missing/unreachable, so callers fall back to the KV limiter.
+async function guard(env, scope, key, opts) {
+  if (!env.GUARD) return null;
+  try {
+    const stub = env.GUARD.get(env.GUARD.idFromName(scope + ":" + key));
+    const r = await stub.fetch("https://guard/", { method: "POST", body: JSON.stringify({ op: "acquire", ...opts }) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+async function guardReset(env, scope, key) {
+  if (!env.GUARD) return;
+  try { await env.GUARD.get(env.GUARD.idFromName(scope + ":" + key)).fetch("https://guard/", { method: "POST", body: JSON.stringify({ op: "reset" }) }); } catch {}
+}
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function ipHash(request) {
@@ -70,8 +85,9 @@ async function handlePost(request, kv, env, waitUntil) {
   catch { return jsonResp({ error: "Invalid JSON" }, 400); }
   if (!body || typeof body !== "object") return jsonResp({ error: "Invalid JSON" }, 400);
 
-  // Honeypot: real visitors never see or fill "website". Pretend success, store and send nothing.
-  if (typeof body.website === "string" && body.website.trim()) {
+  // Honeypot: real visitors never see or fill "hp_field_x" (legacy name "website" still honored). Pretend success, store and send nothing.
+  const hp = (v) => typeof v === "string" && v.trim();
+  if (hp(body.hp_field_x) || hp(body.website)) {
     return jsonResp({ ok: true, entry: null }, 201);
   }
 
@@ -83,11 +99,17 @@ async function handlePost(request, kv, env, waitUntil) {
 
   if (!name || !message) return jsonResp({ error: "Name and message required" }, 400);
 
-  // Per-IP rate limit (hashed IP, never stored raw).
-  const rlKey = RL_PREFIX + (await ipHash(request));
-  const used  = parseInt((await kv.get(rlKey)) || "0", 10) || 0;
-  if (used >= RL_MAX) return jsonResp({ error: "Slow down. Too many posts, try again in a few minutes." }, 429);
-  await kv.put(rlKey, String(used + 1), { expirationTtl: RL_WINDOW });
+  // Per-IP rate limit (hashed IP, never stored raw). Primary: atomic DO limiter; fallback: KV counter.
+  const ih = await ipHash(request);
+  const g = await guard(env, "gb", ih, { mode: "fixed", limit: RL_MAX, windowS: RL_WINDOW });
+  if (g) {
+    if (!g.ok) return jsonResp({ error: "Slow down. Too many posts, try again in a few minutes." }, 429);
+  } else {
+    const rlKey = RL_PREFIX + ih;
+    const used  = parseInt((await kv.get(rlKey)) || "0", 10) || 0;
+    if (used >= RL_MAX) return jsonResp({ error: "Slow down. Too many posts, try again in a few minutes." }, 429);
+    await kv.put(rlKey, String(used + 1), { expirationTtl: RL_WINDOW });
+  }
 
   const ts  = Date.now();
   const id  = Math.random().toString(36).slice(2, 8);

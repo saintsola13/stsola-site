@@ -14,7 +14,22 @@ const RL_FREE     = 5;
 const RL_WINDOW_S = 15 * 60;
 const RL_BASE_S   = 30;
 const RL_CAP_S    = 15 * 60;
-const memRL = new Map(); // per-isolate cache, KV is the shared source of truth
+const memRL = new Map(); // per-isolate cache for the KV fallback limiter
+
+// Atomic limiter: stsola-guard Durable Object (one instance per scope + hashed IP, requests serialized).
+// Returns null if the binding is missing/unreachable, so callers fall back to the KV limiter.
+async function guard(env, scope, key, opts) {
+  if (!env.GUARD) return null;
+  try {
+    const stub = env.GUARD.get(env.GUARD.idFromName(scope + ":" + key));
+    const r = await stub.fetch("https://guard/", { method: "POST", body: JSON.stringify({ op: "acquire", ...opts }) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+async function guardReset(env, scope, key) {
+  if (!env.GUARD) return;
+  try { await env.GUARD.get(env.GUARD.idFromName(scope + ":" + key)).fetch("https://guard/", { method: "POST", body: JSON.stringify({ op: "reset" }) }); } catch {}
+}
 
 const ENTRY_PREFIX = "entry:";
 // Set ADMIN_TOKEN env var in Cloudflare Pages dashboard to override
@@ -112,14 +127,24 @@ export async function onRequest(context) {
 
   // ── ALL OTHER ROUTES: require auth ──
   const rlKey = await ipKey(request);
-  const rl = await readRL(kv, rlKey);
-  if (rl.until && Date.now() < rl.until) return tooMany(rl.until);
-  if (!(await checkAuth(request, env))) {
-    const st = await noteFailure(kv, rlKey, rl);
-    if (st.until) return tooMany(st.until);
-    return jsonResp({ error: "Unauthorized" }, 401);
+  // Primary: atomic DO limiter. Every credential check reserves a slot BEFORE the compare, so concurrent
+  // guesses cannot race past it: 5 per IP, then 30s, 60s, 120s ... capped 15 min; resets after 15 min idle.
+  const g = await guard(env, "adm", rlKey, { mode: "backoff", limit: RL_FREE, windowS: RL_WINDOW_S, baseS: RL_BASE_S, capS: RL_CAP_S });
+  if (g) {
+    if (!g.ok) return tooMany(Date.now() + (g.retryAfter || 1) * 1000);
+    if (!(await checkAuth(request, env))) return jsonResp({ error: "Unauthorized" }, 401);
+    await guardReset(env, "adm", rlKey);
+  } else {
+    // Fallback (guard unavailable): previous KV limiter.
+    const rl = await readRL(kv, rlKey);
+    if (rl.until && Date.now() < rl.until) return tooMany(rl.until);
+    if (!(await checkAuth(request, env))) {
+      const st = await noteFailure(kv, rlKey, rl);
+      if (st.until) return tooMany(st.until);
+      return jsonResp({ error: "Unauthorized" }, 401);
+    }
+    if (rl.n) { memRL.delete(rlKey); context.waitUntil?.(kv.delete(rlKey).catch(() => {})); }
   }
-  if (rl.n) { memRL.delete(rlKey); context.waitUntil?.(kv.delete(rlKey).catch(() => {})); }
 
   // GET /api/admin  — list all entries (admin view, includes _key for delete)
   if (request.method === "GET" && !action) {

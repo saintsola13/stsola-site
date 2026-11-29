@@ -9,3 +9,10 @@ id = "abd7d53199c4495a90cd1481fb00eb54"
 [[services]]
 binding = "MAILER"
 service = "stsola-mailer"
+
+# Atomic per-IP limiter (Durable Object in the separate stsola-guard Worker; no public routes).
+# Functions fall back to the KV limiter if this binding is ever missing.
+[[durable_objects.bindings]]
+name = "GUARD"
+class_name = "Guard"
+script_name = "stsola-guard"
