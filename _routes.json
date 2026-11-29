@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Functions (API + functions/_middleware.js config-file block) run for every path except static /assets/*. Exact-path includes were bypassable via %-encoding or double slashes, so the middleware decodes and checks the path itself.",
+  "include": ["/*"],
+  "exclude": ["/assets/*"]
+}
