@@ -68,7 +68,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const len = parseInt(request.headers.get("content-length") || "0", 10);
   if (len > MAX_BYTES) return new Response(null, { status: 413 });
   const g = await guard(env, "csprl", await ipHash(request), { mode: "fixed", limit: RL_MAX, windowS: RL_WINDOW });
-  if (g && !g.ok) return new Response(null, { status: 429, headers: { "Retry-After": String(g.retryAfter || 60) } });
+  if (g && !g.ok) {
+    const n = Number(g.retryAfter);
+    const secs = Number.isFinite(n) && n >= 1 ? Math.min(RL_WINDOW, Math.ceil(n)) : 60;
+    return new Response(null, { status: 429, headers: { "Retry-After": String(secs), "Cache-Control": "no-store" } });
+  }
   // Stream-read with a hard cap: chunked/unknown-length bodies are never buffered past MAX_BYTES.
   const text = await readCapped(request, MAX_BYTES);
   if (text === null) return new Response(null, { status: 413 });

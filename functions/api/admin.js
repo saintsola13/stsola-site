@@ -50,11 +50,18 @@ async function ipKey(request) {
   return RL_PREFIX + [...h.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function retryAfterSecs(v, fallback = 60) {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.min(RL_CAP_S, Math.max(1, Math.ceil(n)));
+}
+
 function tooMany(until) {
-  const secs = Math.max(1, Math.ceil((until - Date.now()) / 1000));
+  // N7-2: never emit Retry-After: NaN (non-numeric guard retryAfter, bad deadline, etc.).
+  const secs = retryAfterSecs((until - Date.now()) / 1000, 60);
   return new Response(JSON.stringify({ error: "Too many attempts. Try again later." }), {
     status: 429,
-    headers: { ...CORS, "Content-Type": "application/json", "Retry-After": String(secs) },
+    headers: { ...CORS, "Content-Type": "application/json", "Retry-After": String(secs), "Cache-Control": "no-store" },
   });
 }
 
@@ -166,10 +173,21 @@ export async function handleAdmin(context, mode) {
       headers: { ...CORS, "Content-Type": "application/json", "Retry-After": "60", "Cache-Control": "no-store" },
     });
   }
-  if (!g.ok) return tooMany(Date.now() + (g.retryAfter || 1) * 1000);
+  if (!g.ok) return tooMany(Date.now() + retryAfterSecs(g.retryAfter, 60) * 1000);
   if (!(await verifyAccess(request))) return jsonResp({ error: "Forbidden" }, 403);
   await guardReset(env, "adm", rlKey);
 
+  try {
+    return await adminAfterAuth(request, env, kv, url, action);
+  } catch {
+    return new Response(JSON.stringify({ error: "Storage unavailable" }), {
+      status: 503,
+      headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
+}
+
+async function adminAfterAuth(request, env, kv, url, action) {
   // GET /api/admin?action=csp  — CSP report-only counts (directive|blocked origin per day), read-only, admin only
   if (request.method === "GET" && action === "csp") {
     try {
