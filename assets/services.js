@@ -10,7 +10,7 @@
     sol: (window.TIP_ADDRS && TIP_ADDRS.sol && TIP_ADDRS.sol.addr) || '3Cj7KhrmVg1tRBHyLhwGAW8Cr4xyosFzxPDhVDk98XVL',
     eth: (window.TIP_ADDRS && TIP_ADDRS.eth && TIP_ADDRS.eth.addr) || '0x90677f29D8026E60E03A1597FE228F15fCc79D69'
   };
-  var CASHAPP = 'https://cash.app/$StSola';
+  var CASHAPP = 'https://cash.app/$SaintSola';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -48,7 +48,7 @@
       '<h3 class="card-name pay-title" id="payTitle">Pay with crypto</h3>' +
       '<p class="card-desc pay-note">Send to one of these addresses. <strong>Put your project name or email in the memo/message</strong> (or DM me the tx link) so I can match the payment to your project.</p>' +
       '<div class="pay-row pay-cash"><div class="pay-row-head"><span class="pay-chain">Cash App</span>' +
-      '<a class="card-link" href="' + CASHAPP + '" target="_blank" rel="noopener">$StSola →</a></div>' +
+      '<a class="card-link" href="' + CASHAPP + '" target="_blank" rel="noopener">$SaintSola →</a></div>' +
       '<span class="pay-hint">Add your project name or email in the note.</span></div></div>';
     var box = modal.firstChild, cash = box.querySelector('.pay-cash');
     box.insertBefore(row('sol', 'SOL · Solana', ADDR.sol, 'pay-sol'), cash);
