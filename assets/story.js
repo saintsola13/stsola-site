@@ -79,6 +79,9 @@ export function mountNullGlitch(section, rail) {
     return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
   };
   let frame = 0, cssW = 0, baked = null;
+  // AUDIT SV-05 / r1400: pattern re-seed is time-gated to <= ~2.8 Hz. Intensity still follows scroll.
+  const MIN_REROLL_MS = 1000 / 2.5; // 400ms; ~2.5 Hz, under the WCAG 3/s line and ~AUDIT's 2.8 cap
+  let patternTick = 0, lastRerollAt = -1e9;
 
   function bake(img) {
     const maxW = 640;
@@ -128,10 +131,9 @@ export function mountNullGlitch(section, rail) {
     return ease(1 - clamp(Math.abs(center - guide) / Math.max(1, span)));
   }
 
-  function paint(w, h, g, mobile, cr) {
+  function paint(w, h, g, mobile, cr, tick) {
     ctx.clearRect(0, 0, w, h);
     if (g <= 0.01) return;
-    const tick = Math.floor(g * 48);
     const flicker = hash(tick * 19) > 0.82 ? 0.4 + hash(tick) * 0.6 : 1;
     const amp = g * flicker;
     ctx.fillStyle = 'rgba(4,0,8,' + (0.22 * g).toFixed(3) + ')';
@@ -216,8 +218,15 @@ export function mountNullGlitch(section, rail) {
       }
       return;
     }
+    const now = performance.now();
+    if (lastRerollAt < 0 || now - lastRerollAt >= MIN_REROLL_MS) {
+      patternTick = Math.floor(g * 48);
+      lastRerollAt = now;
+      rail.dataset.nsTick = String(patternTick);
+      rail.dataset.nsTickAt = String(Math.round(now));
+    }
     const { w, h, mobile } = surface();
-    paint(w, h, g, mobile, cr);
+    paint(w, h, g, mobile, cr, patternTick);
   }
 
   const queue = () => { if (!frame) frame = requestAnimationFrame(draw); };
