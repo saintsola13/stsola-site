@@ -1,0 +1,58 @@
+/* StSola.com scroll-driven intro (AXIOM Pulse Field method, engine-free starter, handoff 2026-12-04).
+   Native scroll, sticky decorative rail, in-flow chapters, solid handoff into the existing hub.
+   Scoped to .lob-story; no global resets; side lists, topbar and modals keep their own stack. */
+.lob-story{--hub-bg:var(--ink,#07030a);--gutter:clamp(19px,5vw,80px);--top-off:calc(var(--ticker-h,32px) + var(--bar-h,54px))}
+/* #hero id is kept for the existing "St Sola home" link; neutralise the old carousel-hero layout */
+#hero.lob-story{display:grid;grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate;
+  background:var(--hub-bg);min-height:0;padding:0;gap:0;text-align:left;
+  margin-top:calc(-1 * var(--top-off))}
+.lob-rail,.lob-copy{grid-area:1/1;min-width:0}
+.lob-rail{position:sticky;top:0;align-self:start;height:100vh;height:100svh;
+  overflow:hidden;pointer-events:none;z-index:0;background:var(--hub-bg)}
+.lob-plate{position:absolute;inset:0;opacity:var(--photo-a,0);
+  background-color:var(--hub-bg);
+  background-size:cover;background-position:var(--photo-pos,50% 45%);
+  transform:translate3d(0,var(--photo-y,0px),0) scale(var(--photo-s,1));
+  transform-origin:center}
+.lob-photo-a{background-image:url('/assets/saint-losangeles.jpg?v=r1200');--photo-pos:50% 40%}
+.lob-photo-b{background-image:url('/assets/photo3.jpg?v=r1200');--photo-pos:58% 45%}
+.lob-solid{transform:none}
+.lob-rail::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,rgb(7 3 10 / 90%) 0%,rgb(7 3 10 / 60%) 45%,rgb(7 3 10 / 20%) 100%)}
+.lob-copy{position:relative;z-index:1}
+.lob-chapter{box-sizing:border-box;min-height:88vh;min-height:88svh;
+  padding:clamp(70px,12vh,160px) var(--gutter);display:flex;
+  flex-direction:column;justify-content:center;align-items:flex-start}
+.lob-chapter.lob-bookend{min-height:100vh;min-height:100svh}
+/* Opening chapter: keep the familiar centered St Sola brand + CTAs */
+.lob-chapter.lob-first{align-items:center;text-align:center;gap:22px;
+  padding-top:calc(var(--top-off) + 24px);padding-bottom:56px}
+.lob-first .lob-eyebrow{margin:0}
+/* Editorial type (Space Grotesk is already loaded by the site) */
+.lob-eyebrow{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:500;font-size:.78rem;
+  letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.72);margin:0 0 22px}
+.lob-head{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;line-height:.92;
+  letter-spacing:-.045em;font-size:clamp(56px,8.5vw,155px);color:#f6f1ea;margin:0;
+  text-shadow:0 2px 24px rgb(0 0 0 / 45%)}
+.lob-lead{font-family:'Space Grotesk',system-ui,sans-serif;max-width:29ch;font-size:clamp(17px,1.6vw,23px);
+  line-height:1.42;color:rgba(246,241,234,.86);margin:28px 0 0}
+.lob-skip,.lob-enter{font-family:'Space Grotesk',system-ui,sans-serif;color:#f6f1ea;letter-spacing:.14em;
+  text-transform:uppercase;font-size:.8rem;border-bottom:1px solid rgba(246,241,234,.4);padding:6px 0}
+.lob-skip:hover,.lob-enter:hover{border-bottom-color:#f6f1ea}
+.lob-skip:focus-visible,.lob-enter:focus-visible{outline:2px solid #ffd700;outline-offset:4px}
+.lob-enter{margin-top:34px;font-size:.95rem}
+.lob-enter span{display:inline-block;margin-right:8px}
+/* anchor targets clear the fixed ticker + top bar */
+#mudwater-feature{scroll-margin-top:calc(var(--ticker-h,32px) + var(--bar-h,54px))}
+@media(max-width:640px){
+  .lob-chapter{min-height:92vh;min-height:92svh;
+    justify-content:flex-end;padding-bottom:16vh;padding-bottom:16svh}
+  .lob-chapter.lob-finale{padding-bottom:20vh;padding-bottom:20svh}
+  .lob-chapter.lob-first{justify-content:center;padding-bottom:11vh;padding-bottom:11svh}
+  .lob-photo-a{--photo-pos:50% 30%}
+  .lob-photo-b{--photo-pos:65% 34%}
+  .lob-head{font-size:clamp(46px,11.8vw,76px)}
+  .lob-lead{margin-top:19px}
+  .lob-rail::after{background:linear-gradient(180deg,rgb(7 3 10 / 16%),rgb(7 3 10 / 90%) 78%)}
+}
+@media(prefers-reduced-motion:reduce){.lob-rail{display:none}}
