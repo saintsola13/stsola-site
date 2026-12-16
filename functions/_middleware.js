@@ -13,12 +13,43 @@ const BLOCKED = [
   /^\/_(headers|redirects|routes\.json)$/i,
 ];
 
+// Canonical form used for the /tools and /reaniv-core rules: repeatedly percent-decode (bounded), backslashes to
+// slashes, lowercase, collapse slashes, strip trailing ";", "." and whitespace from each segment, resolve "." / "..".
+function normalizePath(p) {
+  for (let i = 0; i < 5; i++) {
+    let d;
+    try { d = decodeURIComponent(p); } catch { break; }
+    if (d === p) break;
+    p = d;
+  }
+  p = p.replace(/%(?:2f|5c)/gi, "/").replace(/\\/g, "/").toLowerCase().replace(/\/{2,}/g, "/");
+  const out = [];
+  for (let seg of p.split("/")) {
+    seg = seg.replace(/[;.\s]+$/, "");
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") { out.pop(); continue; }
+    out.push(seg);
+  }
+  return "/" + out.join("/");
+}
+
+function isBlockedDocPath(norm) {
+  const segs = norm.split("/").filter(Boolean);
+  if (!segs.length) return false;
+  if (/^tools($|[^a-z0-9])/.test(segs[0])) return true;
+  if (segs[0] === "reaniv-core") {
+    if (segs.length === 1) return true; // /reaniv-core and /reaniv-core/
+    if (segs[segs.length - 1].endsWith(".md")) return true;
+  }
+  return false;
+}
+
 export async function onRequest(context) {
   let path = new URL(context.request.url).pathname;
   try { path = decodeURIComponent(path); } catch {}
   path = path.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
   if (path.length > 1) path = path.replace(/\/+$/, ""); // "/wrangler.toml/" and "/.wrangler/cache/pages.json/" match too
-  if (!BLOCKED.some((re) => re.test(path))) return context.next();
+  if (!BLOCKED.some((re) => re.test(path)) && !isBlockedDocPath(normalizePath(new URL(context.request.url).pathname))) return context.next();
   let body = "Not found";
   let type = "text/plain; charset=utf-8";
   try {
