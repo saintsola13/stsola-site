@@ -70,15 +70,6 @@
       "old": "Apps menu / Creative Tools",
       "order": 9,
       "thumb": "nft-f3tch"
-     },
-     {
-      "n": "Flux Protocol",
-      "d": "NFT collateral infrastructure. Production-ready Solidity. Code for sale.",
-      "more": "Flux Protocol is a full NFT-backed lending infrastructure layer built in Solidity. Holders lock their NFTs as collateral and borrow WETH against them without selling. Collections integrate once. The architecture handles escrow, loan origination, floor-price oracle, fixed-term repayment, permissionless liquidation, and protocol treasury. Four contracts. Audited. Ready to deploy or extend. Serious inquiries only.",
-      "u": "mailto:info@stsola.us?subject=Flux%20Protocol",
-      "cta": "Inquire",
-      "old": "Apps menu / Code for Sale",
-      "order": 14
      }
     ]
    },
@@ -195,7 +186,7 @@
       "thumb": "fckoff-radio"
      },
      {
-      "n": "StSola Lofi",
+      "n": "NULL Livestream",
       "d": "Live 24/7 · original beats · no ads. Watch on YouTube.",
       "u": "https://www.youtube.com/channel/UCM0VQMsczcwBvCvABQPSCVg/live",
       "old": "Homepage #lofi (YouTube live embed/thumbnail)",
@@ -209,14 +200,6 @@
       "old": "Apps menu / Degen Plays & Entertainment",
       "order": 23,
       "thumb": "lower-left"
-     },
-     {
-      "n": "DJ vAPED — featured set",
-      "d": "@DJvAPED • Los Angeles. Dope DJ based out of LA. Mixes that hit different. West Coast energy, global reach.",
-      "u": "https://www.youtube.com/watch?v=--HjHaf3A6w",
-      "old": "Homepage #djvaped (YouTube embed --HjHaf3A6w, converted to a link)",
-      "order": 22,
-      "thumb": "dj-vaped"
      }
     ]
    },

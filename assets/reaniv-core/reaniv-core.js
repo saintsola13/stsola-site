@@ -1,7 +1,7 @@
-/*! REANIV_CORE v1.1.0 | shared interaction engine | first showcase: StSola.com | no dependencies, no WASM, no network */
+/*! REANIV_CORE v1.2.0 | shared interaction engine | first showcase: StSola.com | no dependencies, no WASM, no network */
 (function (global) {
   'use strict';
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var MAX_SURF = 12, MAX_SPLAT = 8, MAX_WAVE = 8;
 
   /* Material registry (configurable). Shader reads: x=tint level, y=reflectivity, z=hairline, w=refraction gain. */
@@ -48,7 +48,7 @@
       'uniform sampler2D uN;uniform vec2 uCss;uniform float uGain;uniform vec2 uLight;uniform float uLightOn;uniform vec3 uAccent;uniform float uEnergy;uniform float uTime;uniform float uMode;',
       'uniform vec4 uR[12];uniform vec4 uRP[12];uniform vec4 uRM[12];uniform int uRN;',
       'uniform sampler2D uT0;uniform sampler2D uT1;uniform vec4 uTR;uniform vec4 uTP;uniform vec2 uTS;uniform vec4 uMatA;uniform vec4 uMatB;',
-      'uniform sampler2D uV;uniform vec4 uVR;uniform vec4 uVP;',
+      'uniform sampler2D uV;uniform vec4 uVR;uniform vec4 uVP;uniform float uLook;',
       'uniform vec4 uW[8];uniform vec2 uWT[8];',
       'float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
       'float vn(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}',
@@ -58,6 +58,29 @@
       ' float c=mix(m.x*.25,1.,pow(sky,1./max(m.y,.2)))-hor*.72*min(m.y,1.2);c+=.32*exp(-pow((r.x-.42)*5.,2.))*sky;',
       ' c=max(c,m.x*.55+.06);vec3 t=mix(vec3(.86,.88,.92),vec3(.95,.93,.89),m.w);return clamp(c,0.,1.2)*t;}',
       'float th(vec4 a){return a.g*.55+a.b*.45;}',
+      'vec3 lookText(float look,vec3 mc,vec4 m,vec3 Nt,vec3 H,vec2 lp,vec2 q,float hx,float hy,float cov,float blur,sampler2D t0,sampler2D t1,float k,vec2 px,vec3 acc,float en,float t,float lon){',
+      ' float lit=clamp(dot(Nt.xy,normalize(vec2(-.55,.8)))*.5+.5,0.,1.);float rim=pow(1.-Nt.z,1.3);',
+      ' vec2 g2=vec2(hx,hy);float curv=length(g2);',
+      ' if(look<.5){',
+      /* (a) liquid ink / obsidian: near-black glossy body, soft top-left sheen, thin wet rim, slow centred caustic veins */
+      '  float body=.11+.20*pow(lit,1.5)+.07*smoothstep(.15,.95,lp.y);',
+      '  float caus=fbm(q*vec2(5.5,3.2)+vec2(sin(t*.11),cos(t*.09))*.35);caus=pow(smoothstep(.52,.86,caus),1.6);',
+      '  float caus2=fbm(q*vec2(9.,6.)-vec2(cos(t*.07),sin(t*.08))*.3);caus*=.55+.45*smoothstep(.35,.75,caus2);',
+      '  vec3 c=vec3(body)+vec3(.66,.70,.76)*caus*.6*(.6+.4*lit)+vec3(.86,.89,.93)*rim*.85+vec3(.9)*pow(max(dot(Nt,H),0.),60.)*.35*lon;',
+      '  c+=acc*caus*clamp(en,0.,1.)*.18;return c;}',
+      ' if(look<1.5){',
+      /* (b) frosted luminous glass: matte white light diffused through darkness, soft inner glow, faint frost grain */
+      '  float inner=smoothstep(.02,.55,blur);float grain=(vn(q*vec2(160.,90.))-.5)*.05;',
+      '  float v=.50+.34*inner+.10*lit+grain;vec3 c=vec3(v)*vec3(.93,.95,.98);',
+      '  c+=vec3(.10)*rim;c+=acc*clamp(en,0.,1.)*rim*.25;return clamp(c,0.,1.);}',
+      /* (c) smoke / particle matter with a sparse bioluminescent NULL edge */
+      ' float sm=fbm(q*vec2(4.2,2.6)+vec2(t*.035,-t*.05));float sm2=fbm(q*vec2(8.5,5.5)-vec2(t*.03,t*.045)+sm);',
+      ' float dens=smoothstep(.22,.72,sm*.55+sm2*.45);',
+      ' float edge=smoothstep(.02,.35,blur)-smoothstep(.45,.95,blur);edge=clamp(edge*1.6,0.,1.);',
+      ' float pulse=.82+.18*sin(t*.7);',
+      ' vec3 c=vec3(.05)+vec3(.80,.82,.84)*dens*(.30+.70*smoothstep(.0,.45,blur));',
+      ' c+=mix(acc,vec3(.55,.95,.85),.45)*edge*(.6+.4*dens)*pulse*1.15;',
+      ' c+=acc*clamp(en,0.,1.)*edge*.35;return c;}',
       'void main(){',
       ' vec2 P=vUv*uCss;float mn=min(uCss.x,uCss.y);vec2 g=vec2(0.);',
       '#ifdef ANALYTIC',
@@ -84,12 +107,18 @@
       '  float top=smoothstep(-.5,.5,(P.y-c.y)/max(R.w,1.));',
       '  vec3 gc=col*(1.-M.x*6.)+vec3(M.x)+rf*.018*M.y+pl*gs*.65*M.y+pl*top*.012+pl*Q.w*.05;',
       '  float hl=exp(-abs(sd+.6)/.8)*(M.z+sl*1.6+Q.w*.5);',
+      '  if(uLook>-.5){',
+      '   float ld=clamp(dot(eg,normalize(vec2(-.55,.8)))*.5+.5,0.,1.);float bevE=smoothstep(-10.,0.,sd);',
+      '   if(uLook<.5){gc=vec3(.012+.03*ld*bevE)+vec3(.55,.58,.62)*gs*.35*M.y;hl=exp(-abs(sd+.6)/.8)*(.16+sl*1.4+Q.w*.4);gc+=vec3(.7)*0.;}',
+      '   else if(uLook<1.5){float frost=fbm(P/mn*6.);gc=vec3(.045+.025*frost+.02*top)+vec3(.6)*gs*.25;hl=exp(-abs(sd+.6)/1.1)*(.55+sl*1.2+Q.w*.5);}',
+      '   else{gc=vec3(.014+.02*ld*bevE);hl=exp(-abs(sd+.6)/.9)*(.10+sl*1.6+Q.w*.4);}',
+      '  }',
       '  col=mix(col,gc,ins*Q.z)+pl*hl*Q.z;}',
       ' if(uTP.x>.5){vec2 lp=(P-uTR.xy)/uTR.zw;',
       '  if(lp.x>-.06&&lp.x<1.06&&lp.y>-.12&&lp.y<1.12){',
       '   float mx=uTP.y;float tw=sin(3.14159*mx);vec2 dl=g*10./uTR.zw;',
       '   vec2 sw=vec2(fbm(lp*3.+uTime*.35)-.5,fbm(lp*3.+7.3-uTime*.35)-.5)*tw*.05;vec2 q=lp+dl+sw;',
-      '   float ed=fbm(lp*vec2(4.,2.)+3.1)*.45+lp.x*.55;float k=smoothstep(ed-.09,ed+.09,mx*1.25-.12);',
+      '   float ed=fbm(lp*vec2(3.,3.)+3.1)*.55+length((lp-.5)*vec2(1.15,.8))*.75;float k=smoothstep(ed-.11,ed+.11,mx*1.45-.12);',
       '   vec4 A=texture2D(uT0,q),B=texture2D(uT1,q);float cov=mix(A.r,B.r,k);',
       '   if(cov>.002){',
       '    vec2 tx=vec2(uTS.x,0.),ty=vec2(0.,uTS.y);',
@@ -99,6 +128,7 @@
       '    vec3 mc=env(reflect(vec3(0.,0.,-1.),Nt),m);float yy=lp.y+Nt.y*.35;float cw=clamp(m.y-.55,0.,1.);mc*=mix(.6,1.2,smoothstep(.1,.95,yy));mc+=vec3(.9,.92,.95)*exp(-pow((yy-.47)*11.,2.))*cw*.8;mc-=vec3(.22)*exp(-pow((yy-.39)*15.,2.))*cw;mc=max(mc,vec3(.03));float ts=pow(max(dot(Nt,H),0.),m.z);mc+=pl*ts*.55*uLightOn;',
       '    float cr=mix(texture2D(uT0,q+dl*.7).r,texture2D(uT1,q+dl*.7).r,k),cb=mix(texture2D(uT0,q-dl*.7).r,texture2D(uT1,q-dl*.7).r,k);',
       '    mc+=uAccent*abs(cr-cb)*clamp(uEnergy*1.4,0.,1.)*.9*uTP.z;',
+      '    if(uLook>-.5){mc=lookText(uLook,mc,m,Nt,H,lp,q,hx,hy,cov,texture2D(uT0,q).b*(1.-k)+texture2D(uT1,q).b*k,uT0,uT1,k,tx,uAccent,uEnergy,uTime,uLightOn);}',
       '    col=mix(col,mc,cov);}}}',
       ' if(uVP.x>.5){vec2 c=uVR.xy+uVR.zw*.5;float sd=rbox(P-c,uVR.zw*.5,uVP.w);',
       '  if(sd<3.){float ins=1.-smoothstep(-.75,.75,sd);vec2 lp=(P-uVR.xy)/uVR.zw;float ra=uVR.z/uVR.w;float va=uTP.w;',
@@ -143,6 +173,7 @@
     var coarse = !!(global.matchMedia && global.matchMedia('(pointer: coarse)').matches);
     var accent = ACCENTS[opts.accent] || ACCENTS.cyan;
     var mode = opts.atmosphere === 'void' ? 1 : 0;
+    var look = (opts.look === 0 || opts.look === 1 || opts.look === 2) ? opts.look : -1;
     var gl = null, isGL2 = false, tier = coarse ? 1 : 0, backend = 'static';
     var progs = {}, quad = null, simA = null, simB = null, nrm = null, simW = 0, simH = 0, simScale = 0.38, analytic = false;
     var cssW = 1, cssH = 1, scale = 1, raf = 0, lost = false, destroyed = false;
@@ -179,7 +210,7 @@
       var hf = gl.getExtension('OES_texture_half_float'), lin = gl.getExtension('OES_texture_half_float_linear');
       if (!hf || !lin) return false; gl.getExtension('EXT_color_buffer_half_float'); halfType = hf.HALF_FLOAT_OES; internalF = gl.RGBA; return true;
     }
-    var CU = ['uN','uCss','uGain','uLight','uLightOn','uAccent','uEnergy','uTime','uMode','uR','uRP','uRM','uRN','uT0','uT1','uTR','uTP','uTS','uMatA','uMatB','uV','uVR','uVP','uW','uWT'];
+    var CU = ['uN','uCss','uGain','uLight','uLightOn','uAccent','uEnergy','uTime','uMode','uR','uRP','uRM','uRN','uT0','uT1','uTR','uTP','uTS','uMatA','uMatB','uV','uVR','uVP','uW','uWT','uLook'];
     function initGL() {
       if (!canvas) return false;
       var attrs = { alpha: false, depth: false, stencil: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default' };
@@ -515,6 +546,7 @@
       gl.uniform2f(U.uCss, cssW, cssH); gl.uniform1f(U.uGain, analytic ? 22 : 16 * simScale * (reduce ? 0.6 : 1));
       gl.uniform2f(U.uLight, light[0], light[1]); gl.uniform1f(U.uLightOn, lightOn); gl.uniform3fv(U.uAccent, accent);
       gl.uniform1f(U.uEnergy, energy); gl.uniform1f(U.uTime, (now() - t0) / 1000); gl.uniform1f(U.uMode, mode);
+      gl.uniform1f(U.uLook, look);
       gl.uniform4fv(U.uR, rBuf); gl.uniform4fv(U.uRP, rpBuf); gl.uniform4fv(U.uRM, rmBuf); gl.uniform1i(U.uRN, nS);
       gl.uniform4fv(U.uW, wBuf); gl.uniform2fv(U.uWT, wtBuf);
       var tOn = 0;

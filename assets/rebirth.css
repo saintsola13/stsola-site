@@ -248,3 +248,42 @@ html.rv-static .svc-page .card{-webkit-backdrop-filter:blur(12px);backdrop-filte
 /* keep header crumb clear of the fixed sound toggle */
 .gate-top,.svc-top{padding-right:calc(64px + var(--sa-r))}
 .gate-top .crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== REANIV material presets v3 (ROOT 11:34 ET: "not necessarily metallic.. rethink this") =====
+   html[data-mat] is set by rebirth.js before first paint work: a = liquid ink/obsidian, b = frosted luminous glass, c = smoke/particle + NULL glow.
+   Black base, minimalism and REANIV engine unchanged. Wordmark motion stays in place (no sideways travel). */
+/* (a) liquid ink / obsidian with soft caustic light */
+html[data-mat="a"] .identity{background:linear-gradient(180deg,#3a3d42 0%,#141518 45%,#07080a 70%,#2a2d32 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 1px rgba(220,226,234,.55)) drop-shadow(0 10px 28px rgba(180,190,205,.10))}
+html[data-mat="a"] .gate,html[data-mat="a"] .it{border-color:rgba(214,220,228,calc(.10 + var(--rv-e)*.35));background:radial-gradient(160px 160px at var(--rv-x) var(--rv-y),rgba(200,210,222,calc(var(--rv-e)*.09)),transparent 70%),linear-gradient(165deg,rgba(16,17,20,.72),rgba(3,3,4,.86))}
+html[data-mat="a"] .gate::after{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -30px 50px -34px rgba(0,0,0,1)}
+html[data-mat="a"].rv-static .gate,html[data-mat="a"].rv-static .it,html[data-mat="a"].rv-static .gate-panel{background:linear-gradient(165deg,rgba(16,17,20,.85),rgba(3,3,4,.92))}
+html[data-mat="a"] .rv-transform,html[data-mat="a"] .back,html[data-mat="a"] .btn-ghost{background:linear-gradient(165deg,rgba(22,23,27,.8),rgba(4,4,5,.9));border-color:rgba(214,220,228,.18)}
+html[data-mat="a"] .rv-sound{background:radial-gradient(120% 120% at 30% 20%,rgba(255,255,255,.10),rgba(8,9,11,.85) 60%,#020203);border-color:rgba(214,220,228,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 22px rgba(0,0,0,.6)}
+html[data-mat="a"] .gate-title{background:linear-gradient(180deg,#f2f4f7,#a7adb6 55%,#5c6169);-webkit-background-clip:text;background-clip:text}
+html[data-mat="a"] .sig-a{color:#b9bec6;text-shadow:0 0 14px rgba(200,210,225,.18)}
+html[data-mat="a"] .sig-b{color:#e3e6ea}
+html[data-mat="a"] .rv-dot{background:#dfe3e8;box-shadow:0 0 10px rgba(223,227,232,.45)}
+/* (b) frosted luminous glass: matte white light bleeding through darkness */
+html[data-mat="b"] .identity{background:linear-gradient(180deg,#ffffff 0%,#e6e9ed 50%,#c9ced5 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,255,255,.28)) drop-shadow(0 0 48px rgba(255,255,255,.12))}
+html[data-mat="b"] .gate,html[data-mat="b"] .it{border-color:rgba(255,255,255,calc(.14 + var(--rv-e)*.4));background:radial-gradient(170px 170px at var(--rv-x) var(--rv-y),rgba(255,255,255,calc(.06 + var(--rv-e)*.12)),transparent 72%),linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,.018));-webkit-backdrop-filter:blur(14px) saturate(.9);backdrop-filter:blur(14px) saturate(.9)}
+html[data-mat="b"] .gate::after{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 40px rgba(255,255,255,.025)}
+html[data-mat="b"].rv-static .gate,html[data-mat="b"].rv-static .it,html[data-mat="b"].rv-static .gate-panel{background:linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.03))}
+html[data-mat="b"] .gate-panel{background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,.018))}
+html[data-mat="b"] .rv-transform,html[data-mat="b"] .back,html[data-mat="b"] .btn-ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);color:#eef0f3}
+html[data-mat="b"] .rv-sound{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 24px rgba(255,255,255,.08);color:#f1f3f5}
+html[data-mat="b"] .gate-title{background:linear-gradient(180deg,#fff,#e2e5e9 60%,#bfc4cb);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 16px rgba(255,255,255,.18))}
+html[data-mat="b"] .sig-a{color:#e6e9ed;text-shadow:0 0 16px rgba(255,255,255,.35)}
+html[data-mat="b"] .sig-b{color:#fff;text-shadow:0 0 18px rgba(255,255,255,.25)}
+html[data-mat="b"] .rv-dot{background:#fff;box-shadow:0 0 14px rgba(255,255,255,.8)}
+html[data-mat="b"] .it-thumb{border-color:rgba(255,255,255,.22)}
+/* (c) smoke / particle matter with a sparse bioluminescent NULL glow */
+html[data-mat="c"] .identity{background:linear-gradient(180deg,#d5d8dc 0%,#8d929a 50%,#c3c7cd 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(120,230,210,.16)) drop-shadow(0 0 30px rgba(120,230,210,.08))}
+html[data-mat="c"] .gate,html[data-mat="c"] .it{border-color:rgba(150,235,215,calc(.07 + var(--rv-e)*.45));background:radial-gradient(160px 160px at var(--rv-x) var(--rv-y),rgba(140,235,215,calc(var(--rv-e)*.10)),transparent 70%),rgba(255,255,255,.012)}
+html[data-mat="c"] .gate:hover,html[data-mat="c"] .it:hover{border-color:rgba(150,235,215,.32)}
+html[data-mat="c"].rv-static .gate,html[data-mat="c"].rv-static .it,html[data-mat="c"].rv-static .gate-panel{background:linear-gradient(165deg,rgba(18,22,22,.7),rgba(4,5,5,.85))}
+html[data-mat="c"] .rv-transform,html[data-mat="c"] .back{border-color:rgba(150,235,215,.2)}
+html[data-mat="c"] .rv-sound{background:radial-gradient(120% 120% at 50% 40%,rgba(120,230,210,.08),rgba(6,8,8,.9) 70%);border-color:rgba(150,235,215,.24);box-shadow:inset 0 1px 0 rgba(200,255,240,.12),0 0 18px rgba(120,230,210,.08)}
+html[data-mat="c"] .gate-title{background:linear-gradient(180deg,#eef1f2,#a9b0b2 60%,#6d7577);-webkit-background-clip:text;background-clip:text}
+html[data-mat="c"] .sig-a{color:#b7c4c1}
+html[data-mat="c"] .sig-b{color:#dff7f0;text-shadow:0 0 14px rgba(120,230,210,.35)}
+html[data-mat="c"] .rv-dot{background:#9ff0dc;box-shadow:0 0 12px rgba(120,230,210,.7)}

@@ -1,9 +1,21 @@
 /* StSola REBIRTH site integration on REANIV_CORE. No inline scripts, no eval, no network except same-origin /api/admin?action=tips (public read). */
 (function () {
   'use strict';
+  var DEFAULT_MAT = 'a';
   var d = document, html = d.documentElement, body = d.body;
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var isHome = body.classList.contains('pg-home');
+
+  /* 1b. REANIV material presets (v3). DEFAULT_MAT is the chosen default; ?m=a|b|c switches on PREVIEW hosts only (never on stsola.com). */
+  var LOOKS = { a: 0, b: 1, c: 2 }, MAT = DEFAULT_MAT;
+  try {
+    var h = location.hostname, isPreview = h !== 'stsola.com' && h !== 'www.stsola.com';
+    var q = (new URLSearchParams(location.search).get('m') || '').toLowerCase();
+    if (isPreview && LOOKS.hasOwnProperty(q)) MAT = q;
+  } catch (e) {}
+  html.setAttribute('data-mat', MAT);
+  var LOOK = LOOKS[MAT];
+
 
   /* 1. Old homepage anchors -> new routes (hash fragments never reach the server, so this lives client-side). */
   if (isHome && location.hash) {
@@ -21,7 +33,7 @@
   try { visit = (+localStorage.getItem('rv:visit') || 0) + (isHome ? 1 : 0); if (isHome) localStorage.setItem('rv:visit', String(visit)); } catch (e) {}
   var ACC = ['cyan', 'ultraviolet', 'lime', 'spectral'];
   if (R && canvas) {
-    try { eng = R.create({ canvas: canvas, accent: ACC[visit % ACC.length], atmosphere: body.getAttribute('data-atmosphere') === 'void' ? 'void' : 'graphite' }); } catch (e) { eng = null; }
+    try { eng = R.create({ canvas: canvas, accent: ACC[visit % ACC.length], atmosphere: body.getAttribute('data-atmosphere') === 'void' ? 'void' : 'graphite', look: LOOK }); } catch (e) { eng = null; }
   }
   if (!eng || !eng.live) html.classList.add('rv-static');
   window.__reaniv = eng;
@@ -146,7 +158,7 @@
     };
     var loadPack = function () {
       if (window.RV_THUMBS) return fill();
-      var sc = d.createElement('script'); sc.src = '/assets/thumbs-data.js?v=rb2'; sc.async = true;
+      var sc = d.createElement('script'); sc.src = '/assets/thumbs-data.js?v=rb3'; sc.async = true;
       sc.onload = fill; d.head.appendChild(sc);
     };
     if ('IntersectionObserver' in window) {
