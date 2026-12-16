@@ -212,3 +212,39 @@ html.rv-static .svc-page .card{-webkit-backdrop-filter:blur(12px);backdrop-filte
   *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
   .gate,.it{transform:none!important}
 }
+
+/* REANIV_SOUND toggle: minimal platinum pill, fixed top-right inside safe areas */
+.rv-sound{position:fixed;z-index:40;top:calc(var(--sa-t) + 12px);right:calc(var(--sa-r) + 12px);width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(214,219,226,.28);background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 55%,rgba(180,188,200,.08));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 22px rgba(0,0,0,.45);color:#c9ced6;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .4s ease,box-shadow .4s ease,color .4s ease}
+.rv-sound svg{display:block;overflow:visible}
+.rv-sound .spk{fill:#c9ced6}
+.rv-sound .wv{fill:none;stroke:#c9ced6;stroke-width:1.4;stroke-linecap:round;opacity:.0;transition:opacity .5s ease}
+.rv-sound .off{fill:none;stroke:#8b919b;stroke-width:1.4;stroke-linecap:round;opacity:.9;transition:opacity .4s ease}
+.rv-sound[aria-pressed="true"]{border-color:rgba(236,240,246,.6);color:#f2f4f8;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 18px rgba(220,228,240,.18),0 6px 22px rgba(0,0,0,.45)}
+.rv-sound[aria-pressed="true"] .spk{fill:#f2f4f8}
+.rv-sound[aria-pressed="true"] .wv{stroke:#f2f4f8;opacity:.95}
+.rv-sound[aria-pressed="true"] .wv2{opacity:.6}
+.rv-sound[aria-pressed="true"] .off{opacity:0}
+.rv-sound:hover{border-color:rgba(236,240,246,.5)}
+@media (prefers-reduced-motion:reduce){.rv-sound,.rv-sound .wv,.rv-sound .off{transition:none}}
+
+/* Site preview thumbnails: smoked-glass frame, thin platinum edge, subtle until hover/tap */
+.it-thumb{position:relative;flex:0 0 auto;width:96px;height:60px;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 60%,rgba(190,198,210,.06));border:1px solid rgba(214,219,226,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.45);transition:border-color .45s ease,box-shadow .45s ease,transform .45s cubic-bezier(.2,.7,.2,1)}
+.it-thumb .it-mono{width:100%;height:100%;border:0;border-radius:0;background:none;box-shadow:none}
+.it-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;opacity:0;filter:saturate(.55) contrast(1.04) brightness(.92);transform:scale(1.001);transition:opacity .5s ease,filter .5s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.it-thumb.has-img .it-img{opacity:1}
+.it-thumb::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 38%,rgba(0,0,0,.22));mix-blend-mode:screen;opacity:.7}
+.it-a:hover .it-thumb,.it-a:focus-visible .it-thumb,.it:active .it-thumb{border-color:rgba(238,241,246,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 16px rgba(220,228,240,.16),0 6px 18px rgba(0,0,0,.5)}
+.it-a:hover .it-img,.it-a:focus-visible .it-img,.it:active .it-img{filter:saturate(1) contrast(1.02) brightness(1);transform:scale(1.035)}
+@media (min-width:760px){.it-thumb{width:128px;height:80px;border-radius:11px}}
+@media (max-width:380px){.it-thumb{width:80px;height:50px}.it-host{display:none}}
+@media (prefers-reduced-motion:reduce){.it-thumb,.it-img{transition:none}.it-a:hover .it-img{transform:none}}
+.it-a:has(.it-thumb){grid-template-columns:96px 1fr auto}
+@media (min-width:760px){.it-a:has(.it-thumb){grid-template-columns:128px 1fr auto}}
+@media (max-width:380px){.it-a:has(.it-thumb){grid-template-columns:80px 1fr auto}}
+/* With a 128px preview the host label would squeeze the text column in the 2-column desktop grid: drop it there. */
+@media (min-width:760px){.it:has(.it-thumb) .it-host{display:none}}
+.it:has(.it-thumb) .it-go{align-self:center}
+
+/* keep header crumb clear of the fixed sound toggle */
+.gate-top,.svc-top{padding-right:calc(64px + var(--sa-r))}
+.gate-top .crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

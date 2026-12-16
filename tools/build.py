@@ -4,7 +4,7 @@ Writes index.html, lab.html, null-society.html, connections.html, support.html. 
 import json, html, os, re
 from urllib.parse import urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = 'rb1'
+V = 'rb2'
 inv = json.load(open(os.path.join(ROOT, 'tools', 'inventory.json')))
 e = lambda s: html.escape(s or '', quote=True)
 
@@ -46,7 +46,11 @@ CANVAS = '<canvas id="rv-field" class="rv-field" aria-hidden="true"></canvas>\n'
 def scripts(*names):
     return ''.join(f'<script src="/assets/{n}" defer></script>\n' for n in names)
 CORE = f'reaniv-core/reaniv-core.js?v={V}'
+SOUND = f'reaniv-core/reaniv-sound.js?v={V}'
 SITE = f'rebirth.js?v={V}'
+SITE = f'rebirth.js?v={V}'
+
+FLAT = {'lab', 'null'}
 
 def host(u):
     if not u: return ''
@@ -69,7 +73,12 @@ def item_html(it, kind):
     meta = it.get('via') or host(u)
     attrs = f' href="{e(u)}"' + (' target="_blank" rel="noopener"' if ext else '')
     label = name + (f' {sub}' if sub else '') + (' (opens in a new tab)' if ext else '')
-    inner = f'<span class="it-mono" aria-hidden="true">{e(mono(name))}</span><span class="it-body"><span class="it-n">{e(name)}</span>'
+    if it.get('thumb'):
+        lead = (f'<span class="it-thumb" aria-hidden="true"><span class="it-mono">{e(mono(name))}</span>'
+                f'<img class="it-img" data-thumb="{e(it["thumb"])}" width="160" height="100" alt="" decoding="async" loading="lazy"></span>')
+    else:
+        lead = f'<span class="it-mono" aria-hidden="true">{e(mono(name))}</span>'
+    inner = lead + f'<span class="it-body"><span class="it-n">{e(name)}</span>'
     if sub: inner += f'<span class="it-h">{e(sub)}</span>'
     if role: inner += f'<span class="it-role">{e(role)}</span>'
     if d: inner += f'<span class="it-d">{e(d)}</span>'
@@ -88,11 +97,18 @@ def gate_page(key, slug, desc, atmos='graphite', top=''):
     out += f'<body class="pg-gate pg-{slug}" data-gate="{slug}" data-atmosphere="{atmos}">\n<a class="skip" href="#main">Skip to content</a>\n' + CANVAS
     out += f'<header class="gate-top"><a class="back" href="/" data-rv-back aria-label="Back to the StSola home">← StSola</a><span class="crumb" aria-hidden="true">{g["num"]} / {e(g["title"])}</span></header>\n'
     out += f'<main id="main" class="gate-panel" data-rv-panel>\n{top}<h1 class="gate-title">{e(g["title"])}</h1>\n<p class="gate-lede">{e(g["lede"])}</p>\n'
-    if len(g['cats']) > 1:
-        out += '<nav class="cat-index" aria-label="Categories">' + ''.join(f'<a href="#{c["id"]}">{e(c["name"])}</a>' for c in g['cats']) + '</nav>\n'
-    for c in g['cats']:
-        out += f'<section class="cat" id="{c["id"]}" aria-labelledby="h-{c["id"]}"><h2 class="cat-t" id="h-{c["id"]}">{e(c["name"])}</h2><ul class="items">' + ''.join(item_html(i, key) for i in c['items']) + '</ul></section>\n'
-    out += '</main>\n' + FOOT + scripts(CORE, SITE) + '</body>\n</html>\n'
+    # ROOT 2026-12-16 10:31 ET: "Kill categories. Or simplify." THE LAB and NULL SOCIETY render as ONE flat gallery,
+    # ordered by inventory "order" (importance). CONNECTIONS keeps its 3 simple groups (Socials, Community, Contact).
+    if key in FLAT:
+        items = [i for c in g['cats'] for i in c['items']]
+        items.sort(key=lambda i: i.get('order', 999))
+        out += f'<section class="cat gallery" aria-label="{e(g["title"])} projects"><ul class="items">' + ''.join(item_html(i, key) for i in items) + '</ul></section>\n'
+    else:
+        if len(g['cats']) > 1:
+            out += '<nav class="cat-index" aria-label="Sections">' + ''.join(f'<a href="#{c["id"]}">{e(c["name"])}</a>' for c in g['cats']) + '</nav>\n'
+        for c in g['cats']:
+            out += f'<section class="cat" id="{c["id"]}" aria-labelledby="h-{c["id"]}"><h2 class="cat-t" id="h-{c["id"]}">{e(c["name"])}</h2><ul class="items">' + ''.join(item_html(i, key) for i in c['items']) + '</ul></section>\n'
+    out += '</main>\n' + FOOT + scripts(CORE, SOUND, SITE) + '</body>\n</html>\n'
     open(os.path.join(ROOT, slug + '.html'), 'w').write(out)
 
 # ---------- home ----------
@@ -143,7 +159,7 @@ home += '''<div id="admin-overlay" role="dialog" aria-modal="true" aria-labelled
 </div>
 </div>
 '''
-home += scripts('legacy.js?v=' + V, 'bind.js?v=r1035', CORE, SITE) + '</body>\n</html>\n'
+home += scripts('legacy.js?v=' + V, 'bind.js?v=r1035', CORE, SOUND, SITE) + '</body>\n</html>\n'
 open(os.path.join(ROOT, 'index.html'), 'w').write(home)
 
 gate_page('lab', 'lab', 'THE LAB: every independent StSola build. Security tools, web3, creative tools, games, music and bots.')
@@ -178,6 +194,6 @@ sup += '''<main id="main" class="gate-panel" data-rv-panel>
 </section>
 </main>
 '''
-sup += FOOT + scripts(CORE, SITE) + '</body>\n</html>\n'
+sup += FOOT + scripts(CORE, SOUND, SITE) + '</body>\n</html>\n'
 open(os.path.join(ROOT, 'support.html'), 'w').write(sup)
 print('built')

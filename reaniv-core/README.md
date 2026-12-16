@@ -1,4 +1,4 @@
-# REANIV_CORE v1.0.0
+# REANIV_CORE v1.1.0
 
 One shared interaction engine for REANIV-powered sites. StSola.com is the first showcase.
 Runtime: `/assets/reaniv-core/reaniv-core.js` (single file, no dependencies, no build step, ~41 KB unminified).
@@ -35,6 +35,9 @@ eng.open(el, href, { id, material })    // glass expands from el to viewport, th
 eng.arrive(el, { material, radius, reverse })  // glass settles into el on arrival
 eng.request()                 // request one frame (e.g. after layout change)
 eng.report()                  // { backend, tier, renderScale, canvas, sim, frames, frameP50, frameP95, active, reducedMotion }
+eng.on(fn)                    // v1.1: subscribe to interaction events {type: down|drag|up|hover|scroll|pulse|open|arrive|videoaudio|energy, ...}; returns unsubscribe
+eng.emit(type, ev)            // v1.1: publish an event to subscribers
+REANIV_CORE.on(fn)            // same bus (works even if the engine falls back to static)
 eng.destroy()
 REANIV_CORE.MATERIALS / METALS / ACCENTS  // configurable registries
 ```
@@ -48,3 +51,12 @@ Root classes: `rv-live`, `rv-static`, `rv-text-live`, `rv-video-live`, `rv-openi
 - Not EMBRYO. No experimental AXIOM modules are included.
 
 See SECURITY.md for the audit sheet.
+
+## REANIV_SOUND (audio layer, `/assets/reaniv-core/reaniv-sound.js`)
+Optional. Load after `reaniv-core.js`, then:
+```js
+const snd = REANIV_SOUND.create({ engine: eng, reducedMotion });
+REANIV_SOUND.mount(snd);   // injects the platinum sound toggle (top-right, 44 px, aria-pressed)
+snd.report();              // { on, state, voices, started, pad, ducked, ... }
+```
+Pure Web Audio synthesis (FM bells/glass, filtered-noise shimmer, generated reverb, stereo delay); all notes quantized to C Lydian, chord color per section/tile. OFF by default; the toggle unlocks audio on tap; preference in localStorage `rv:sound`. See SECURITY.md section 9.

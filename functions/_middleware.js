@@ -8,6 +8,8 @@ const BLOCKED = [
   /^\/\.(dev\.vars|env)(\..*)?$/i,
   /^\/(package(-lock)?\.json|node_modules(\/|$))/i,
   /^\/functions(\/|$)/i,
+  /^\/tools(\/|$)/i,
+  /^\/reaniv-core\/.*\.md$/i,
   /^\/_(headers|redirects|routes\.json)$/i,
 ];
 

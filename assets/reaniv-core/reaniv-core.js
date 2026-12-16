@@ -1,7 +1,7 @@
-/*! REANIV_CORE v1.0.0 | shared interaction engine | first showcase: StSola.com | no dependencies, no WASM, no network */
+/*! REANIV_CORE v1.1.0 | shared interaction engine | first showcase: StSola.com | no dependencies, no WASM, no network */
 (function (global) {
   'use strict';
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var MAX_SURF = 12, MAX_SPLAT = 8, MAX_WAVE = 8;
 
   /* Material registry (configurable). Shader reads: x=tint level, y=reflectivity, z=hairline, w=refraction gain. */
@@ -120,6 +120,21 @@
   }
 
   /* ---------- Engine ---------- */
+  /* v1.1 interaction event bus: sound, haptics or analytics adapters subscribe to the same energy events that drive the visuals. */
+  var subs = [];
+  function subscribe(fn) { if (typeof fn !== 'function') return function () {}; subs.push(fn); return function () { var i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; }
+  function emit(type, ev) { if (!subs.length) return; ev = ev || {}; ev.type = type; for (var i = 0; i < subs.length; i++) { try { subs[i](ev); } catch (e) {} } }
+  function regionAt(cx, cy, target) {
+    var el = target && target.closest ? target : null;
+    if (!el && cx != null && document.elementFromPoint) { try { el = document.elementFromPoint(cx, cy); } catch (e) {} }
+    var r = el && el.closest ? el.closest('[data-rv-gate],[data-rv-tile],.it,.gate,[data-rv-text],.svc-page .card') : null;
+    if (!r) return { region: document.body.getAttribute('data-gate') || 'home', el: null };
+    var g = r.getAttribute('data-gate');
+    if (g) return { region: g, el: r };
+    var sec = r.closest('section[id],section');
+    return { region: (sec && sec.id) || document.body.getAttribute('data-gate') || 'home', el: r };
+  }
+
   function create(opts) {
     opts = opts || {};
     var canvas = opts.canvas;
@@ -234,10 +249,11 @@
       energy = Math.min(1.6, energy + strength * 0.5);
       lastInput = now();
       notifySurfaces(x1, y1, strength);
+      emit('energy', { x: x1, y: cssH - y1, strength: strength, energy: energy });
       request();
     }
-    function pulse(cx, cy, strength) { var p = toLocal(cx, cy); light = p; lightOn = 1; splat(p[0], p[1], p[0], p[1], 28, strength == null ? 0.9 : strength); }
-    function down(id, cx, cy) { var p = toLocal(cx, cy); dragging[id] = { x: p[0], y: p[1], t: now() }; light = p; lightOn = 1; splat(p[0], p[1], p[0], p[1], 26, 0.85); }
+    function pulse(cx, cy, strength, kind) { var p = toLocal(cx, cy); light = p; lightOn = 1; splat(p[0], p[1], p[0], p[1], 28, strength == null ? 0.9 : strength); var rg = regionAt(cx, cy); emit('pulse', { x: cx, y: cy, strength: strength == null ? 0.9 : strength, kind: kind || 'pulse', region: rg.region }); }
+    function down(id, cx, cy, target) { var p = toLocal(cx, cy); dragging[id] = { x: p[0], y: p[1], t: now(), sx: p[0], sy: p[1], travel: 0, touch: id.charAt(0) === 't' }; light = p; lightOn = 1; splat(p[0], p[1], p[0], p[1], 26, 0.85); var rg = regionAt(cx, cy, target); emit('down', { x: cx, y: cy, id: id, region: rg.region, el: rg.el }); }
     function move(id, cx, cy, hover) {
       var p = toLocal(cx, cy), d = dragging[id], t = now();
       light = p; lightOn = 1;
@@ -247,20 +263,23 @@
       var v = dist / dt; /* px per ms */
       var s = d.hover ? clamp(v * 0.05, 0, 0.09) : clamp(0.16 + v * 0.18, 0.16, 0.6);
       splat(d.x, d.y, p[0], p[1], d.hover ? 30 : 20, s);
+      if (!d.hover) { d.travel += dist; if (d.travel > 10) emit('drag', { x: cx, y: cy, dx: dx, dy: dy, speed: v, id: id }); }
+      else emit('hover', { x: cx, y: cy, speed: v });
       d.x = p[0]; d.y = p[1]; d.t = t;
     }
-    function up(id) { delete dragging[id]; releaseSurfaces(); }
+    function up(id) { var d = dragging[id]; delete dragging[id]; releaseSurfaces(); if (d && !d.hover) emit('up', { id: id, travel: d.travel || 0, tap: (d.travel || 0) <= 10 }); }
     function bindInput() {
-      on(global, 'pointerdown', function (e) { if (e.pointerType === 'touch') return; if (e.button !== 0) return; down('m', e.clientX, e.clientY); }, { passive: true });
+      on(global, 'pointerdown', function (e) { if (e.pointerType === 'touch') return; if (e.button !== 0) return; down('m', e.clientX, e.clientY, e.target); }, { passive: true });
       on(global, 'pointermove', function (e) { if (e.pointerType === 'touch') return; move('m', e.clientX, e.clientY, !(e.buttons & 1)); if (!(e.buttons & 1) && dragging.m && !dragging.m.hover) { up('m'); } }, { passive: true });
       on(global, 'pointerup', function (e) { if (e.pointerType === 'touch') return; up('m'); dragging.m = { x: toLocal(e.clientX, e.clientY)[0], y: toLocal(e.clientX, e.clientY)[1], t: now(), hover: true }; }, { passive: true });
       on(global, 'pointerleave', function () { delete dragging.m; lightOn = 0; request(); }, { passive: true });
       on(doc, 'mouseleave', function () { delete dragging.m; lightOn = 0; request(); }, { passive: true });
-      on(global, 'touchstart', function (e) { for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; down('t' + t.identifier, t.clientX, t.clientY); } }, { passive: true });
+      on(global, 'touchstart', function (e) { for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; down('t' + t.identifier, t.clientX, t.clientY, e.target); } }, { passive: true });
       on(global, 'touchmove', function (e) { for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; move('t' + t.identifier, t.clientX, t.clientY, false); } }, { passive: true });
       var end = function (e) { for (var i = 0; i < e.changedTouches.length; i++) up('t' + e.changedTouches[i].identifier); };
       on(global, 'touchend', end, { passive: true }); on(global, 'touchcancel', end, { passive: true });
-      on(global, 'scroll', function () { request(); }, { passive: true });
+      var lastSY = global.scrollY || 0, lastST = 0;
+      on(global, 'scroll', function () { request(); var y = global.scrollY || 0, t = now(); if (t - lastST > 40) { emit('scroll', { y: y, dy: y - lastSY, speed: Math.abs(y - lastSY) / Math.max(16, t - lastST) }); lastSY = y; lastST = t; } }, { passive: true });
       on(global, 'resize', function () { resize(false); }, { passive: true });
       on(doc, 'visibilitychange', function () { if (doc.hidden) stop(); else { resize(false); request(); } });
       if (global.ResizeObserver) { var ro = new ResizeObserver(function () { resize(false); }); ro.observe(canvas); listeners.push([ro, 'ro']); }
@@ -367,6 +386,7 @@
     function videoHandle(vel, frame, o) {
       o = o || {};
       var V = { el: vel, frame: frame, _tex: null, audio: 0, analyser: null, buf: null, ctx: null, lastTime: -1, on: false, prevA: 0 };
+      V._emitA = 0;
       V.enableAudio = function () {
         try {
           var AC = global.AudioContext || global.webkitAudioContext; if (!AC) return;
@@ -389,9 +409,13 @@
           var r = V.rect; if (r && a - V.prevA > 0.07 && a > 0.35) { var cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2; splats.push([cx / cssW, cy / cssH, cx / cssW, cy / cssH, Math.min(r[2], r[3]) * 0.22, a * 0.7]); lastInput = now(); }
         }
         V.prevA = a; V.audio += (a - V.audio) * 0.3;
+        if (subs.length) { var act = !vel.muted && playing && vel.volume > 0; if (act !== V._emitA) { V._emitA = act; emit('videoaudio', { active: act, el: vel }); } }
         return playing;
       };
       V.start = function () { V.on = true; request(); };
+      vel.addEventListener('volumechange', function () { request(); }, { passive: true });
+      vel.addEventListener('pause', function () { if (V._emitA) { V._emitA = false; emit('videoaudio', { active: false, el: vel }); } });
+      vel.addEventListener('ended', function () { if (V._emitA) { V._emitA = false; emit('videoaudio', { active: false, el: vel }); } });
       video = V; return V;
     }
 
@@ -400,15 +424,17 @@
       o = o || {};
       var r = el.getBoundingClientRect();
       try { sessionStorage.setItem('reaniv:portal', JSON.stringify({ id: o.id || '', t: Date.now(), r: [r.left, r.top, r.width, r.height] })); } catch (e) {}
-      if (reduce || !gl) { global.location.href = href; return; }
-      pulse(r.left + r.width / 2, r.top + r.height / 2, 1);
+      if (reduce || !gl) { emit('open', { id: o.id || '', el: el, material: o.material || 'glass' }); global.location.href = href; return; }
+      pulse(r.left + r.width / 2, r.top + r.height / 2, 1, 'open');
+      emit('open', { id: o.id || '', el: el, material: o.material || 'glass' });
       portal = { from: [r.left, r.top, r.width, r.height], to: [0, 0, cssW, cssH], t: now(), dur: 420, mat: MATERIALS[o.material] || MATERIALS.glass, r0: 14, r1: 0 };
       root.classList.add('rv-opening'); request();
       setTimeout(function () { global.location.href = href; }, 400);
     }
     function arrive(el, o) {
       o = o || {};
-      if (reduce || !gl) { root.classList.add('rv-arrived'); return; }
+      if (reduce || !gl) { root.classList.add('rv-arrived'); emit('arrive', { id: document.body.getAttribute('data-gate') || 'home', reverse: !!o.reverse }); return; }
+      emit('arrive', { id: document.body.getAttribute('data-gate') || 'home', reverse: !!o.reverse });
       var r = el.getBoundingClientRect(), from = [0, 0, cssW, cssH];
       try { var st = JSON.parse(sessionStorage.getItem('reaniv:portal') || 'null'); if (st && Date.now() - st.t < 4000 && o.reverse) from = st.r; } catch (e) {}
       portal = { from: from, to: [r.left, r.top, r.width, Math.min(r.height, cssH)], t: now(), dur: 620, mat: MATERIALS[o.material] || MATERIALS.glass, r0: o.reverse ? 14 : 0, r1: o.radius || 22, fade: true, el: el };
@@ -519,7 +545,7 @@
     }
     function destroy() { destroyed = true; stop(); listeners.forEach(function (l) { if (l[1] === 'ro') l[0].disconnect(); else l[0].removeEventListener(l[1], l[2], l[3]); }); }
 
-    var api = { surface: surface, text: textHandle, video: videoHandle, pulse: pulse, open: open, arrive: arrive, request: request, report: report, destroy: destroy, get backend() { return backend; }, get reducedMotion() { return reduce; } };
+    var api = { on: subscribe, emit: emit, surface: surface, text: textHandle, video: videoHandle, pulse: pulse, open: open, arrive: arrive, request: request, report: report, destroy: destroy, get backend() { return backend; }, get reducedMotion() { return reduce; } };
     if (!initGL()) { root.classList.add('rv-static'); return Object.assign(api, { live: false }); }
     root.classList.add('rv-live'); root.classList.remove('rv-static');
     bindInput(); resize(true);
@@ -527,5 +553,5 @@
     return api;
   }
 
-  global.REANIV_CORE = { VERSION: VERSION, MATERIALS: MATERIALS, METALS: METALS, ACCENTS: ACCENTS, supported: supported, create: create };
+  global.REANIV_CORE = { VERSION: VERSION, on: subscribe, MATERIALS: MATERIALS, METALS: METALS, ACCENTS: ACCENTS, supported: supported, create: create };
 })(window);

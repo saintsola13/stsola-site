@@ -7,8 +7,8 @@
 
   /* 1. Old homepage anchors -> new routes (hash fragments never reach the server, so this lives client-side). */
   if (isHome && location.hash) {
-    var MAP = { '#null-society': '/null-society', '#radio': '/lab#music-media', '#lofi': '/lab#music-media', '#djvaped': '/lab#music-media',
-      '#mudwater-feature': '/lab#web3-crypto', '#services': '/services', '#socials': '/connections', '#guestbook': '/', '#hero': '/' };
+    var MAP = { '#null-society': '/null-society', '#radio': '/lab', '#lofi': '/lab', '#djvaped': '/lab',
+      '#mudwater-feature': '/lab', '#services': '/services', '#socials': '/connections', '#guestbook': '/', '#hero': '/' };
     var to = MAP[location.hash];
     if (to && to !== '/') { location.replace(to); return; }
     if (to === '/') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
@@ -25,6 +25,16 @@
   }
   if (!eng || !eng.live) html.classList.add('rv-static');
   window.__reaniv = eng;
+
+  /* 2b. REANIV_SOUND: interaction sound driven by the engine's event bus. OFF by default; toggle unlocks audio (iOS). */
+  var SND = null;
+  if (window.REANIV_SOUND) {
+    try {
+      SND = REANIV_SOUND.create({ engine: eng || { on: R && R.on }, reducedMotion: reduce });
+      REANIV_SOUND.mount(SND);
+      window.__reanivSound = SND;
+    } catch (e) { SND = null; }
+  }
   var live = !!(eng && eng.live);
 
   /* 3. Surfaces: panel first (drawn beneath), then gateways and tiles. */
@@ -52,7 +62,7 @@
     var transform = function (x, y) {
       if (Date.now() - lastT < 1700) return; lastT = Date.now();
       var r = hero.getBoundingClientRect();
-      eng.pulse(x != null ? x : r.left + r.width / 2, y != null ? y : r.top + r.height / 2, 1);
+      eng.pulse(x != null ? x : r.left + r.width / 2, y != null ? y : r.top + r.height / 2, 1, 'transform');
       T.transform();
     };
     var btn = d.querySelector('[data-rv-transform]');
@@ -112,6 +122,7 @@
     v.addEventListener('loadeddata', function () { if (VH) VH.start(); });
     if (playBtn) playBtn.addEventListener('click', function () { if (v.paused) v.play().catch(function () {}); else v.pause(); });
     if (snd) snd.addEventListener('click', function () {
+      if (VH) setTimeout(function () { if (eng) eng.emit('videoaudio', { active: !v.muted && !v.paused }); }, 0);
       if (v.muted) { if (VH) VH.enableAudio(); v.muted = false; if (v.paused) v.play().catch(function () {}); }
       else v.muted = true;
       sync();
@@ -119,6 +130,29 @@
     if (!reduce) { v.muted = true; v.play().catch(function () { sync(); }); }
     else if (VH) { v.addEventListener('loadeddata', function () { VH.start(); }); }
     sync();
+  }
+
+  /* 6b. Site preview thumbnails: load the data-URI pack once, only on pages with tiles; fill each <img> lazily. Monogram stays as fallback. */
+  var thumbImgs = d.querySelectorAll('img[data-thumb]');
+  if (thumbImgs.length) {
+    var fill = function () {
+      var M = window.RV_THUMBS || {};
+      Array.prototype.forEach.call(thumbImgs, function (img) {
+        var src = M[img.getAttribute('data-thumb')]; if (!src) return;
+        img.addEventListener('load', function () { img.parentNode.classList.add('has-img'); }, { once: true });
+        img.addEventListener('error', function () { img.remove(); }, { once: true });
+        img.src = src;
+      });
+    };
+    var loadPack = function () {
+      if (window.RV_THUMBS) return fill();
+      var sc = d.createElement('script'); sc.src = '/assets/thumbs-data.js?v=rb2'; sc.async = true;
+      sc.onload = fill; d.head.appendChild(sc);
+    };
+    if ('IntersectionObserver' in window) {
+      var tio = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { tio.disconnect(); loadPack(); } }, { rootMargin: '300px 0px' });
+      tio.observe(thumbImgs[0]);
+    } else loadPack();
   }
 
   /* 7. Support: copy addresses; keep them in sync with the admin-managed KV values (same validation as services.js). */
