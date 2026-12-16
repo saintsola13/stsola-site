@@ -37,6 +37,11 @@ async function ipHash(request) {
   return [...new Uint8Array(buf).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Preview isolation (REBIRTH / AUDIT ADDENDUM_004): previews share the production KV + MAILER bindings,
+// so write paths only run on the production apex. Everything else gets a refusal and writes nothing.
+const PROD_HOST = "stsola.com";
+const isProd = (request) => { try { return new URL(request.url).hostname === PROD_HOST; } catch { return false; } };
+
 export async function onRequest(context) {
   const { request, env } = context;
   const kv = env.GUESTBOOK; // reuse same KV binding
@@ -50,7 +55,7 @@ export async function onRequest(context) {
   const raw   = await kv.get(VISIT_KEY);
   let count   = raw ? parseInt(raw) : 0;
 
-  if (request.method === 'POST') {
+  if (request.method === 'POST' && isProd(request)) {
     // Per-IP cooldown: a normal visit still counts once; rapid reloads/scripts within 60s don't inflate it.
     const g = await guard(env, 'vis', await ipHash(request), { mode: 'fixed', limit: 1, windowS: COOLDOWN_S });
     if (!g || g.ok) {

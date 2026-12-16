@@ -1,0 +1,405 @@
+{
+ "lab": {
+  "title": "THE LAB",
+  "num": "01",
+  "lede": "Every independent StSola build, outside the NULL SOCIETY ecosystem.",
+  "cats": [
+   {
+    "id": "security-utilities",
+    "name": "Security & Utilities",
+    "items": [
+     {
+      "n": "Saint Watch",
+      "d": "Web3 wallet security monitoring. Approval guard, drain watch, bridge watch. Your on-chain bodyguard.",
+      "u": "https://saintwatch.com",
+      "old": "Apps menu / Security Tools"
+     },
+     {
+      "n": "Saint Shield",
+      "d": "Chrome extension. AI-powered crypto scam blocker. Detects rug pulls, phishing, and fake NFT sites before you get got.",
+      "u": "https://chromewebstore.google.com/detail/saint-shield/fpkagjdfdfcngcigobfnibmfnmefbhbe",
+      "old": "Apps menu / Security Tools"
+     },
+     {
+      "n": "QR Studio",
+      "d": "Custom QR code generator. Style it, brand it, download it.",
+      "u": "https://qrstudiov2.netlify.app/",
+      "old": "Apps menu / Creative Tools"
+     }
+    ]
+   },
+   {
+    "id": "web3-crypto",
+    "name": "Web3 & Crypto",
+    "items": [
+     {
+      "n": "MUDWATER BINDER",
+      "d": "Explore, organize, and showcase your MUDWATER NFT collection on Solana. Connect your wallet or simply paste a public address to automatically build your digital binder. Track all 120 card types, discover missing cards, filter by rarity, and explore other collectors' public binders. Completely free and read-only.",
+      "note": "Independent, unofficial collector tool. Not affiliated with Yuga Labs, BAYC, or MUDWATER.",
+      "u": "https://mudwaterbinder.xyz",
+      "old": "Homepage #mudwater-feature + Apps menu / Creative Tools"
+     },
+     {
+      "n": "NFTstack",
+      "d": "Free directory of every NFT tool. Updated daily.",
+      "u": "https://nftstack.net",
+      "old": "Apps menu / Security Tools"
+     },
+     {
+      "n": "PNL3",
+      "d": "Real wallet P&L tracker. Ethereum and Solana. Crypto and NFTs. Any timeframe. No account, no signature, no cost. Paste any address and see the real numbers.",
+      "u": "https://pnl3.saintsola13.workers.dev",
+      "old": "Apps menu / Security Tools"
+     },
+     {
+      "n": "NFT F3TCH",
+      "d": "Wallet NFT viewer. Connect or paste any address and see your full NFT collection across chains. Clean. Fast. Free.",
+      "u": "https://nft-f3tch.pages.dev",
+      "old": "Apps menu / Creative Tools"
+     },
+     {
+      "n": "Flux Protocol",
+      "d": "NFT collateral infrastructure. Production-ready Solidity. Code for sale.",
+      "more": "Flux Protocol is a full NFT-backed lending infrastructure layer built in Solidity. Holders lock their NFTs as collateral and borrow WETH against them without selling. Collections integrate once. The architecture handles escrow, loan origination, floor-price oracle, fixed-term repayment, permissionless liquidation, and protocol treasury. Four contracts. Audited. Ready to deploy or extend. Serious inquiries only.",
+      "u": "mailto:info@stsola.us?subject=Flux%20Protocol",
+      "cta": "Inquire",
+      "old": "Apps menu / Code for Sale"
+     }
+    ]
+   },
+   {
+    "id": "creative-art",
+    "name": "Creative Tools & Art",
+    "items": [
+     {
+      "n": "M4SK — Live NFT Face Mask Studio",
+      "d": "Turn your favorite NFT or artwork into a live digital face mask! Upload your image, manually position and customize it, and watch it follow your head movements in real time using facial tracking. Record videos and create unique masked content directly from your browser.",
+      "u": "https://masklab.saintsola13.workers.dev",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     },
+     {
+      "n": "NFT Grid",
+      "d": "Photo collage tool. Upload up to 100 photos and choose your center pic.",
+      "u": "https://grid.saintsola13.workers.dev/",
+      "old": "Apps menu / Creative Tools"
+     },
+     {
+      "n": "Frequency Lab",
+      "d": "Sound frequency explorer. Solfeggio tones, binaural beats, and a precision audio lab. Put on headphones and go deep.",
+      "u": "https://frequency-lab.pages.dev",
+      "old": "Apps menu / Creative Tools"
+     },
+     {
+      "n": "OkinaGalleria",
+      "d": "A curated gallery of Bryan Vee's art. The visionary behind Saints of LA, Chumpz, and HMN5. Pure art. On-chain. Unfiltered.",
+      "u": "https://okinagalleria.xyz",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     },
+     {
+      "n": "Saints Relic Generator",
+      "d": "Generate your Saints relic. On-chain energy, off-chain vibes.",
+      "u": "https://saints-relic-generator.netlify.app/",
+      "old": "Apps menu / Creative Tools"
+     },
+     {
+      "n": "Vibeulizer",
+      "d": "Visual effects generator. Turn the vibe up.",
+      "u": "https://vibeulizer.netlify.app/",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     },
+     {
+      "n": "St Sola Art — OBJKT",
+      "d": "St Sola art on OBJKT (Tezos).",
+      "u": "https://objkt.com/profile/tz1i6JL2r2cpwq2gf23RrCdGaqobbj4KYGY1",
+      "old": "Apps menu / St Sola Art"
+     }
+    ]
+   },
+   {
+    "id": "games-arcade",
+    "name": "Games & Arcade",
+    "items": [
+     {
+      "n": "CREDIT Ø ARCADE",
+      "d": "Neon hangman with West Coast vibes. Solo or two-player. Share invite codes. Music. Confetti when you win.",
+      "u": "https://credit0arcade.pages.dev/",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     },
+     {
+      "n": "Saint Runner",
+      "d": "Don't get busted by 5-0. Run, Saint, run.",
+      "u": "https://saintsrunner.pages.dev/",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     },
+     {
+      "n": "Trap Wars",
+      "d": "PVP trading battles on Solana. Best trader wins the pot. Squads Protocol escrow. No mercy.",
+      "u": "https://trapwars.win",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     },
+     {
+      "n": "It Couldn't Be",
+      "d": "Mystery game. You'll see.",
+      "u": "https://it-couldnt-be.netlify.app/",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     }
+    ]
+   },
+   {
+    "id": "music-media",
+    "name": "Music & Media",
+    "items": [
+     {
+      "n": "FCKOFF Radio",
+      "d": "90s hip hop internet radio. West Coast. Old school. No ads. No German news.",
+      "u": "https://fckoff-radio.pages.dev/",
+      "old": "Apps menu + homepage #radio player"
+     },
+     {
+      "n": "StSola Lofi",
+      "d": "Live 24/7 · original beats · no ads. Watch on YouTube.",
+      "u": "https://www.youtube.com/channel/UCM0VQMsczcwBvCvABQPSCVg/live",
+      "old": "Homepage #lofi (YouTube live embed/thumbnail)"
+     },
+     {
+      "n": "The Lower Left",
+      "d": "Screen saver. Hypnotic. Just let it run.",
+      "u": "https://thelowerleft.netlify.app/",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     },
+     {
+      "n": "DJ vAPED — featured set",
+      "d": "@DJvAPED • Los Angeles. Dope DJ based out of LA. Mixes that hit different. West Coast energy, global reach.",
+      "u": "https://www.youtube.com/watch?v=--HjHaf3A6w",
+      "old": "Homepage #djvaped (YouTube embed --HjHaf3A6w, converted to a link)"
+     }
+    ]
+   },
+   {
+    "id": "bots-automation",
+    "name": "Bots & Automation",
+    "items": [
+     {
+      "n": "X / Twitter Bot — @StCyph3r",
+      "d": "Automated Saints of LA NFT sales alerts and daily posts. Runs on the VPS, fires every sale in real time.",
+      "u": "https://twitter.com/StCyph3r",
+      "old": "Links menu / Bots"
+     },
+     {
+      "n": "Telegram Sticker Maker",
+      "d": "ClawHub skill. Turn any image into a Telegram sticker pack. Background removal, resize, animate. One command.",
+      "u": "https://clawhub.ai/saintsola13/telegram-stickers",
+      "old": "Apps menu / Degen Plays & Entertainment"
+     }
+    ]
+   }
+  ]
+ },
+ "null": {
+  "title": "NULL SOCIETY",
+  "num": "02",
+  "lede": "chill. glitch. create. An underground Discord community for hackers, creators and tech heads, run by St Sola (aka røøt).",
+  "cats": [
+   {
+    "id": "community",
+    "name": "The Community",
+    "items": [
+     {
+      "n": "NULL SOCIETY — Official Discord",
+      "d": "Its own 24/7 TV broadcast, its own radio station with original music, and live AI, tech and cybersecurity news. Plug in, hang out, learn, and build what's next.",
+      "u": "https://discord.gg/Y7EGtJpaTU",
+      "cta": "Join the Discord",
+      "old": "Homepage #null-society"
+     }
+    ]
+   },
+   {
+    "id": "inside",
+    "name": "Inside the Server",
+    "items": [
+     {
+      "n": "NULL_TV",
+      "d": "24/7 underground broadcast with daily hacker talks.",
+      "u": "https://discord.gg/Y7EGtJpaTU",
+      "via": "In the Discord",
+      "old": "Homepage #null-society (list item, no own URL)"
+     },
+     {
+      "n": "NULL_FM",
+      "d": "Radio station playing St Sola's original tracks.",
+      "u": "https://discord.gg/Y7EGtJpaTU",
+      "via": "In the Discord",
+      "old": "Homepage #null-society (list item, no own URL)"
+     },
+     {
+      "n": "0x00 — News Feeds",
+      "d": "AI, tech & cybersecurity news feeds, run by the server bot 0x00.",
+      "u": "https://discord.gg/Y7EGtJpaTU",
+      "via": "In the Discord",
+      "old": "Homepage #null-society (list item, no own URL)"
+     },
+     {
+      "n": "NULL_GEN",
+      "d": "Creative / gen-art corner.",
+      "u": "https://discord.gg/Y7EGtJpaTU",
+      "via": "In the Discord",
+      "old": "Homepage #null-society (list item, no own URL)"
+     },
+     {
+      "n": "THE VOID",
+      "d": "Coming soon.",
+      "u": null,
+      "old": "Homepage #null-society (list item, coming soon)"
+     }
+    ]
+   },
+   {
+    "id": "builds",
+    "name": "NULL Builds",
+    "items": [
+     {
+      "n": "NULL_BANNER",
+      "d": "Type your words into glitched word-portrait banners.",
+      "u": "https://null-banner.pages.dev",
+      "old": "Apps menu / Creative Tools"
+     },
+     {
+      "n": "NULL_ — nullsociety.dev",
+      "d": "The NULL_ media site: NULL_TV and the NULL_FM player.",
+      "u": "https://nullsociety.dev",
+      "added": true,
+      "old": "NEW (not on old site; verified live Worker null-site)"
+     },
+     {
+      "n": "REANIV",
+      "d": "An independent studio for interactive artwork. Art awakened.",
+      "u": "https://reaniv.pages.dev",
+      "added": true,
+      "old": "NEW (not on old site; verified live Pages project reaniv)"
+     }
+    ]
+   }
+  ]
+ },
+ "connections": {
+  "title": "CONNECTIONS",
+  "num": "03",
+  "lede": "Every verified StSola profile and community.",
+  "cats": [
+   {
+    "id": "socials",
+    "name": "Socials",
+    "items": [
+     {
+      "n": "X",
+      "h": "@StSola",
+      "u": "https://x.com/StSola",
+      "old": "Links menu / Socials"
+     },
+     {
+      "n": "Telegram",
+      "h": "@St_Sola",
+      "u": "https://t.me/St_Sola",
+      "old": "Links menu / Socials"
+     },
+     {
+      "n": "Instagram",
+      "h": "@s.t.sola",
+      "u": "https://instagram.com/s.t.sola",
+      "old": "Links menu / Socials"
+     },
+     {
+      "n": "YouTube",
+      "h": "@St_Sola",
+      "u": "https://youtube.com/@St_Sola",
+      "old": "Links menu / Socials"
+     },
+     {
+      "n": "Discord",
+      "h": "NULL SOCIETY",
+      "u": "https://discord.gg/Y7EGtJpaTU",
+      "old": "Homepage #null-society"
+     }
+    ]
+   },
+   {
+    "id": "community",
+    "name": "Community",
+    "items": [
+     {
+      "n": "Saints of LA",
+      "h": "@saintsoflanft",
+      "role": "Socials Manager",
+      "u": "https://x.com/saintsoflanft",
+      "old": "Links menu / Community"
+     },
+     {
+      "n": "STZY Ape Gang",
+      "h": "@Stzyapegang",
+      "role": "Socials Manager",
+      "u": "https://x.com/Stzyapegang",
+      "old": "Links menu / Community"
+     },
+     {
+      "n": "HMN5",
+      "h": "@HMN5_NFT",
+      "role": "Socials Manager",
+      "u": "https://x.com/HMN5_NFT",
+      "old": "Links menu / Community"
+     },
+     {
+      "n": "Chumpz on Ape",
+      "h": "@Chumpzonape",
+      "role": "Socials Manager",
+      "u": "https://x.com/Chumpzonape",
+      "old": "Links menu / Community"
+     },
+     {
+      "n": "Z00TZ Anchor Club",
+      "h": "@z00tzanchorclub",
+      "role": "Socials Manager",
+      "u": "https://x.com/z00tzanchorclub",
+      "old": "Links menu / Community"
+     },
+     {
+      "n": "ITIA",
+      "h": "@ithinkitsart",
+      "role": "Affiliate",
+      "u": "https://x.com/ithinkitsart",
+      "old": "Links menu / Community (live label: Affiliate/Ambassador)"
+     }
+    ]
+   },
+   {
+    "id": "contact",
+    "name": "Contact",
+    "items": [
+     {
+      "n": "Email",
+      "h": "info@stsola.us",
+      "d": "Collabs, questions, or Code for Sale inquiries. Or DM on any of the socials above.",
+      "u": "mailto:info@stsola.us",
+      "internal": true,
+      "old": "Links menu / Contact + footer"
+     },
+     {
+      "n": "Hire St Sola",
+      "h": "Dev services",
+      "d": "Apps, bots, media, web3. Start a project.",
+      "u": "/services",
+      "internal": true,
+      "old": "Homepage #services + /services"
+     },
+     {
+      "n": "Support",
+      "h": "Tip & pay",
+      "d": "SOL, ETH, Cash App or card.",
+      "u": "/support",
+      "internal": true,
+      "old": "Tip Jar (menu, tip bar, footer)"
+     }
+    ]
+   }
+  ]
+ }
+}
