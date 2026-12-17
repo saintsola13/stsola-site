@@ -1,18 +1,13 @@
 /* StSola REBIRTH site integration on REANIV_CORE. No inline scripts, no eval, no network except same-origin /api/admin?action=tips (public read). */
 (function () {
   'use strict';
-  var DEFAULT_MAT = 'a';
+  var DEFAULT_MAT = 'b';
   var d = document, html = d.documentElement, body = d.body;
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var isHome = body.classList.contains('pg-home');
 
-  /* 1b. REANIV material presets (v3). DEFAULT_MAT is the chosen default; ?m=a|b|c switches on PREVIEW hosts only (never on stsola.com). */
+  /* 1b. REANIV material: ROOT picked direction b (frosted light) at 11:48 ET. The v3 ?m= switch is removed. */
   var LOOKS = { a: 0, b: 1, c: 2 }, MAT = DEFAULT_MAT;
-  try {
-    var h = location.hostname, isPreview = h !== 'stsola.com' && h !== 'www.stsola.com';
-    var q = (new URLSearchParams(location.search).get('m') || '').toLowerCase();
-    if (isPreview && LOOKS.hasOwnProperty(q)) MAT = q;
-  } catch (e) {}
   html.setAttribute('data-mat', MAT);
   var LOOK = LOOKS[MAT];
 
@@ -59,37 +54,25 @@
     Array.prototype.forEach.call(d.querySelectorAll('[data-rv-tile]'), function (el) { eng.surface(el, { material: 'tile', radius: voidish ? 6 : 12 }); });
   }
 
-  /* 4. Living identity. */
+  /* 4. Original wordmark + plasma burst (ROOT 11:48 ET). The wordmark keeps the pre-REBIRTH font (UnifrakturMaguntia, "St Sola").
+     Touch/click: liquid ripple through the letters, glow brighter then ease back, plasma gas burst across the background (REANIV_CORE.burst).
+     No composition cycling any more, so the wordmark never changes shape or travels sideways. */
   var hero = d.querySelector('[data-rv-text]'), T = null;
   if (live && hero) {
-    var COMPS = [
-      { family: 'RV Unbounded', weight: 800, material: 'liquid-chrome' },
-      { family: 'RV Playfair', weight: 900, material: 'platinum' },
-      { family: 'RV Michroma', weight: 400, material: 'gunmetal' },
-      { family: 'RV Shoulders', weight: 900, material: 'polished-silver' },
-      { family: 'RV Syne', weight: 800, material: 'liquid-chrome' }
-    ];
-    T = eng.text(hero, { content: 'StSola', compositions: COMPS, index: visit % COMPS.length });
-    var lastT = 0, lastInteract = Date.now();
-    var transform = function (x, y) {
-      if (Date.now() - lastT < 1700) return; lastT = Date.now();
+    T = eng.text(hero, { content: hero.textContent.trim() || 'St Sola', compositions: [{ family: 'UnifrakturMaguntia', weight: 400, material: 'platinum', tracking: 0.02 }] });
+    var lastB = 0;
+    var burst = function (x, y) {
+      var n = Date.now(); if (n - lastB < 450) return; lastB = n;
       var r = hero.getBoundingClientRect();
-      eng.pulse(x != null ? x : r.left + r.width / 2, y != null ? y : r.top + r.height / 2, 1, 'transform');
-      T.transform();
+      eng.burst(x != null ? x : r.left + r.width / 2, y != null ? y : r.top + r.height / 2);
     };
     var btn = d.querySelector('[data-rv-transform]');
-    if (btn) btn.addEventListener('click', function () { transform(); });
-    hero.addEventListener('dblclick', function (e) { transform(e.clientX, e.clientY); });
-    var lastTap = 0, travel = 0, px = null, py = null;
-    hero.addEventListener('touchstart', function (e) { var t = e.touches[0]; var n = Date.now(); if (n - lastTap < 320) transform(t.clientX, t.clientY); lastTap = n; px = t.clientX; py = t.clientY; lastInteract = n; }, { passive: true });
-    hero.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (px != null) travel += Math.hypot(t.clientX - px, t.clientY - py); px = t.clientX; py = t.clientY; lastInteract = Date.now(); if (travel > 1600) { travel = 0; transform(t.clientX, t.clientY); } }, { passive: true });
-    hero.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' || !(e.buttons & 1)) return; travel += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0); lastInteract = Date.now(); if (travel > 1800) { travel = 0; transform(e.clientX, e.clientY); } }, { passive: true });
-    /* slow evolution: a new composition now and then while visible and untouched; never under reduced motion */
-    if (!reduce) setInterval(function () {
-      if (d.hidden || Date.now() - lastInteract < 9000) return;
-      var r = hero.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-      transform();
-    }, 42000);
+    if (btn) btn.addEventListener('click', function () { burst(); });
+    hero.style.cursor = 'pointer';
+    var dn = null;
+    hero.addEventListener('pointerdown', function (e) { dn = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { passive: true });
+    hero.addEventListener('pointerup', function (e) { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) < 14 && Date.now() - dn.t < 700) burst(e.clientX, e.clientY); dn = null; }, { passive: true });
+    hero.addEventListener('pointercancel', function () { dn = null; }, { passive: true });
     var rw = innerWidth, rt = 0;
     window.addEventListener('resize', function () { if (Math.abs(innerWidth - rw) < 2) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(function () { T.refresh(); }, 180); }, { passive: true });
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { eng.request(); });
@@ -158,7 +141,7 @@
     };
     var loadPack = function () {
       if (window.RV_THUMBS) return fill();
-      var sc = d.createElement('script'); sc.src = '/assets/thumbs-data.js?v=rb3'; sc.async = true;
+      var sc = d.createElement('script'); sc.src = '/assets/thumbs-data.js?v=rb4'; sc.async = true;
       sc.onload = fill; d.head.appendChild(sc);
     };
     if ('IntersectionObserver' in window) {

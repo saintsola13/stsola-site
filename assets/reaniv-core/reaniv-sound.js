@@ -1,7 +1,7 @@
-/*! REANIV_SOUND v1.0.0 | REANIV_CORE audio layer | pure Web Audio synthesis: no audio files, no network, no AudioWorklet, no WASM */
+/*! REANIV_SOUND v1.1.0 | REANIV_CORE audio layer | pure Web Audio synthesis: no audio files, no network, no AudioWorklet, no WASM */
 (function (global) {
   'use strict';
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var KEY = 'rv:sound';
   var d = global.document;
 
@@ -224,6 +224,14 @@
         case 'pulse':
           if (ev.kind === 'open') break;
           active();
+          if (ev.kind === 'burst') {
+            /* v4 wordmark burst: soft melodic swell — rising chord with slow attacks and long tails, plus a breath of shimmer */
+            var cb = colorOf(page);
+            cb.forEach(function (k, i) { bell(deg(k, 0) + 12, { delay: i * 0.16, amp: 0.075 - i * 0.008, attack: 0.55 + i * 0.12, release: 5.2, x: ev.x, ratio: 2.0, index: 0.35 }); });
+            bell(deg(cb[0], 2) + 12, { delay: 0.7, amp: 0.035, attack: 0.9, release: 4.6, x: ev.x, ratio: 3.0, index: 0.3 });
+            shimmer({ x: ev.x, amp: 0.014, dur: 3.2, freq: 2600, sweep: 1.4 });
+            break;
+          }
           if (ev.kind === 'transform') { var c = colorOf(page); c.forEach(function (k, i) { bell(deg(k, 1) + 12, { delay: i * 0.11, amp: 0.09, attack: 0.06, release: 3.8, x: ev.x, ratio: 3.0, index: 0.5 }); }); shimmer({ x: ev.x, amp: 0.02, dur: 2.2 }); }
           break;
         case 'open': {

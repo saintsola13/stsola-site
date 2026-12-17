@@ -84,3 +84,24 @@ Static scan of the engine for `eval( | new Function | WebAssembly | fetch( | XML
   - No Web Audio support: no toggle rendered; site unaffected.
   - NULL video: `videoaudio` event (unmuted + playing) ducks the UI bus to 0.22 (250 ms), restored over ~0.9 s when muted/paused/ended. The video keeps its own audio path (MediaElementSource -> analyser -> destination); audio reactivity on unmute unchanged.
 - Known limitations: verified in headless Chrome by state/voice counts/ducking/persistence, not by listening and not on a real iPhone; iOS silent-switch behaviour for Web Audio is UNVERIFIED.
+
+## 10. v1.3.0 — wordmark burst: liquid ripple, glow, plasma gas (ROOT 2026-12-16 11:48 ET)
+- Engine `/assets/reaniv-core/reaniv-core.js` v1.3.0 adds `eng.burst(x, y)`. Audio `/assets/reaniv-core/reaniv-sound.js` v1.1.0 adds a `pulse` handler for `kind === 'burst'`.
+- Ripple: `burst` splats the existing liquid height-field (or analytic waves on the fallback tier) at the touch point, plus a horizontal double splat when motion is allowed. The wordmark texture is sampled at `q = lp + g*10/size`, where `g` is the liquid gradient, so the letters are displaced by the real simulation. No CSS ripple, no sideways travel.
+- Glow: rises over 0.18 s, then eases back over ~5.8 s. Letter colour moves toward white; an outer halo uses the text texture alpha channel, which now stores the unmasked wide blur (the shader never read alpha before, so other looks are unchanged).
+- Plasma gas: a separate GPU pass renders curl-flow fbm smoke into one low-resolution RGBA8 target. Scale is 0.40 of CSS px on desktop, 0.30 on coarse pointers, 0.22 at tier 2 (~117x253 on a 390x844 phone). The composite samples that texture behind the surfaces and wordmark. Frosted (look b) surfaces sample it with a liquid-gradient offset, so they catch the gas. Density is dimmed where the background is already bright, to keep text readable.
+- Gas lifetime: fade in 0-0.45 s, fade out 7-14.5 s, removed at 15 s. Cap: 4 live clouds (GAS_MAX); older clouds are dropped. Repeated touches add clouds up to the cap.
+- Adaptive cost: the gas target resolution follows tier and pointer type; at tier 2 the second density octave is skipped (uGasQ = 0). The RAF loop runs only while gas or glow is alive, stops on hidden tab (verified: frame counter frozen while `document.hidden`, resumes on visible), and stops entirely when idle.
+- prefers-reduced-motion: no gas; weaker splat (x0.35 via existing reduce factor); soft 0.45 glow fading over 6 s. Verified by screenshot: background stays black, faint halo only.
+- Fallback: if the gas program fails to compile or the gas framebuffer is incomplete, gas is simply not drawn; the ripple and glow still work. Existing heightfield -> analytic -> static fallback unchanged.
+- Sound: the burst swell is synthesized (rising C Lydian bell chord, slow attacks, long tails, shimmer). It plays only when sound is on. Verified: oscillators created by a burst with sound off = 0; with sound on, voices started 4 -> 12.
+- CSP / network: no new requests. The wordmark font is UnifrakturMaguntia (the pre-REBIRTH `.name-cutout` font, Google Fonts, SIL OFL 1.1), embedded unmodified as the Google Fonts latin woff2 `data:font/woff2` URI in `/assets/rebirth.css`. No eval, no WASM, no inline scripts; `_headers` and CSP unchanged.
+- Static scan of the engine for `eval( | new Function | WebAssembly | fetch( | XMLHttpRequest | sendBeacon | WebSocket | importScripts | Worker(`: 0 matches.
+- SHA-256 at v4 build time:
+```
+8dcd7cae0fb1749bec28a26eb2d0400be7ba39a2cb23db7c5adc2effd7410a38  assets/reaniv-core/reaniv-core.js
+893d73ea1be90d9ef3dd22ba147fc27c63bc8c19dc75a220d38be5b027928763  assets/reaniv-core/reaniv-sound.js
+ff2ecf7bb0b12c4f3b95097a93460db3efe4503e3db9c263a4c26af899b70a87  assets/rebirth.js
+ad1cad6e20362226743bda4d33e407b48430311a1dbd771bd8119f9798461901  assets/rebirth.css
+```
+- Limitation: performance measured only in headless Chrome with SwiftShader (software GL) under heavy box load from other jobs; real iPhone GPU numbers remain UNVERIFIED.

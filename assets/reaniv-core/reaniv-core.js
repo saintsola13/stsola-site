@@ -1,7 +1,7 @@
-/*! REANIV_CORE v1.2.0 | shared interaction engine | first showcase: StSola.com | no dependencies, no WASM, no network */
+/*! REANIV_CORE v1.3.0 | shared interaction engine | first showcase: StSola.com | no dependencies, no WASM, no network */
 (function (global) {
   'use strict';
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var MAX_SURF = 12, MAX_SPLAT = 8, MAX_WAVE = 8;
 
   /* Material registry (configurable). Shader reads: x=tint level, y=reflectivity, z=hairline, w=refraction gain. */
@@ -48,7 +48,7 @@
       'uniform sampler2D uN;uniform vec2 uCss;uniform float uGain;uniform vec2 uLight;uniform float uLightOn;uniform vec3 uAccent;uniform float uEnergy;uniform float uTime;uniform float uMode;',
       'uniform vec4 uR[12];uniform vec4 uRP[12];uniform vec4 uRM[12];uniform int uRN;',
       'uniform sampler2D uT0;uniform sampler2D uT1;uniform vec4 uTR;uniform vec4 uTP;uniform vec2 uTS;uniform vec4 uMatA;uniform vec4 uMatB;',
-      'uniform sampler2D uV;uniform vec4 uVR;uniform vec4 uVP;uniform float uLook;',
+      'uniform sampler2D uV;uniform vec4 uVR;uniform vec4 uVP;uniform float uLook;uniform sampler2D uGasTex;uniform float uGasOn;uniform float uGlow;',
       'uniform vec4 uW[8];uniform vec2 uWT[8];',
       'float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
       'float vn(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}',
@@ -99,6 +99,7 @@
       ' vec3 pl=mix(vec3(.80,.82,.86),vec3(.74,.76,.84),uMode);',
       ' col+=pl*sp*.5+pl*smoothstep(.004,.05,sl)*.03*vg;',
       ' col+=uAccent*smoothstep(.05,.14,sl)*clamp(uEnergy,0.,1.)*.07;',
+      ' if(uGasOn>.5){float gs=texture2D(uGasTex,vUv).r;float lum=dot(col,vec3(.333));gs*=1.-smoothstep(.25,.7,lum)*.55;col+=vec3(.82,.85,.89)*min(gs,1.6)*.62;}',
       ' for(int i=0;i<12;i++){if(i>=uRN)break;vec4 R=uR[i];vec4 Q=uRP[i];vec4 M=uRM[i];vec2 c=R.xy+R.zw*.5;vec2 hb=R.zw*.5;float sd=rbox(P-c,hb,Q.x);if(sd>3.)continue;',
       '  float ins=1.-smoothstep(-.75,.75,sd);vec2 e=vec2(1.,0.);vec2 eg=normalize(vec2(rbox(P-c+e.xy,hb,Q.x)-rbox(P-c-e.xy,hb,Q.x),rbox(P-c+e.yx,hb,Q.x)-rbox(P-c-e.yx,hb,Q.x))+1e-5);',
       '  float bev=smoothstep(-14.,0.,sd);vec3 Ng=normalize(vec3(-g*M.w+eg*bev*.55,1.));',
@@ -110,7 +111,7 @@
       '  if(uLook>-.5){',
       '   float ld=clamp(dot(eg,normalize(vec2(-.55,.8)))*.5+.5,0.,1.);float bevE=smoothstep(-10.,0.,sd);',
       '   if(uLook<.5){gc=vec3(.012+.03*ld*bevE)+vec3(.55,.58,.62)*gs*.35*M.y;hl=exp(-abs(sd+.6)/.8)*(.16+sl*1.4+Q.w*.4);gc+=vec3(.7)*0.;}',
-      '   else if(uLook<1.5){float frost=fbm(P/mn*6.);gc=vec3(.045+.025*frost+.02*top)+vec3(.6)*gs*.25;hl=exp(-abs(sd+.6)/1.1)*(.55+sl*1.2+Q.w*.5);}',
+      '   else if(uLook<1.5){float frost=fbm(P/mn*6.);gc=vec3(.045+.025*frost+.02*top)+vec3(.6)*gs*.25;hl=exp(-abs(sd+.6)/1.1)*(.55+sl*1.2+Q.w*.5);if(uGasOn>.5){float gg=texture2D(uGasTex,vUv+g*26./uCss).r;gc+=vec3(.86,.89,.93)*gg*.30;hl+=gg*.35;} }',
       '   else{gc=vec3(.014+.02*ld*bevE);hl=exp(-abs(sd+.6)/.9)*(.10+sl*1.6+Q.w*.4);}',
       '  }',
       '  col=mix(col,gc,ins*Q.z)+pl*hl*Q.z;}',
@@ -120,6 +121,7 @@
       '   vec2 sw=vec2(fbm(lp*3.+uTime*.35)-.5,fbm(lp*3.+7.3-uTime*.35)-.5)*tw*.05;vec2 q=lp+dl+sw;',
       '   float ed=fbm(lp*vec2(3.,3.)+3.1)*.55+length((lp-.5)*vec2(1.15,.8))*.75;float k=smoothstep(ed-.11,ed+.11,mx*1.45-.12);',
       '   vec4 A=texture2D(uT0,q),B=texture2D(uT1,q);float cov=mix(A.r,B.r,k);',
+      '   if(cov<=.002&&uGlow>.001){float haloO=mix(A.a,B.a,k);col+=vec3(.90,.93,.97)*haloO*uGlow*.85;}',
       '   if(cov>.002){',
       '    vec2 tx=vec2(uTS.x,0.),ty=vec2(0.,uTS.y);',
       '    float hx=mix(th(texture2D(uT0,q+tx))-th(texture2D(uT0,q-tx)),th(texture2D(uT1,q+tx))-th(texture2D(uT1,q-tx)),k);',
@@ -129,6 +131,7 @@
       '    float cr=mix(texture2D(uT0,q+dl*.7).r,texture2D(uT1,q+dl*.7).r,k),cb=mix(texture2D(uT0,q-dl*.7).r,texture2D(uT1,q-dl*.7).r,k);',
       '    mc+=uAccent*abs(cr-cb)*clamp(uEnergy*1.4,0.,1.)*.9*uTP.z;',
       '    if(uLook>-.5){mc=lookText(uLook,mc,m,Nt,H,lp,q,hx,hy,cov,texture2D(uT0,q).b*(1.-k)+texture2D(uT1,q).b*k,uT0,uT1,k,tx,uAccent,uEnergy,uTime,uLightOn);}',
+      '    if(uGlow>.001){mc=mix(mc,vec3(1.),uGlow*.75)+vec3(.06)*uGlow;}',
       '    col=mix(col,mc,cov);}}}',
       ' if(uVP.x>.5){vec2 c=uVR.xy+uVR.zw*.5;float sd=rbox(P-c,uVR.zw*.5,uVP.w);',
       '  if(sd<3.){float ins=1.-smoothstep(-.75,.75,sd);vec2 lp=(P-uVR.xy)/uVR.zw;float ra=uVR.z/uVR.w;float va=uTP.w;',
@@ -179,6 +182,8 @@
     var cssW = 1, cssH = 1, scale = 1, raf = 0, lost = false, destroyed = false;
     var splats = [], waves = [], lastInput = -1e9, light = [0, 0], lightOn = 0, energy = 0, lastT = 0, t0 = now();
     var surfaces = [], text = null, video = null, portal = null, frames = 0, dts = [], slow = 0, fast = 0, renderReq = false;
+    var gasT = null, gasW = 0, gasH = 0;
+    var gas = [], glowT = -1e9, glow = 0, GAS_MAX = 4, GAS_LIFE = 15000;
     var listeners = [];
 
     function on(t, ev, fn, o) { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); }
@@ -204,13 +209,53 @@
       if (!ok) { gl.deleteFramebuffer(fb); gl.deleteTexture(t); return null; }
       return { t: t, fb: fb, w: w, h: h };
     }
+    function makeGasTarget(w, h) {
+      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      var fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!ok) { gl.deleteFramebuffer(fb); gl.deleteTexture(t); return null; }
+      return { t: t, fb: fb, w: w, h: h };
+    }
     function freeTarget(x) { if (x && gl) { gl.deleteFramebuffer(x.fb); gl.deleteTexture(x.t); } }
     function simSupport() {
       if (isGL2) { if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return false; halfType = gl.HALF_FLOAT; internalF = gl.RGBA16F; return true; }
       var hf = gl.getExtension('OES_texture_half_float'), lin = gl.getExtension('OES_texture_half_float_linear');
       if (!hf || !lin) return false; gl.getExtension('EXT_color_buffer_half_float'); halfType = hf.HALF_FLOAT_OES; internalF = gl.RGBA; return true;
     }
-    var CU = ['uN','uCss','uGain','uLight','uLightOn','uAccent','uEnergy','uTime','uMode','uR','uRP','uRM','uRN','uT0','uT1','uTR','uTP','uTS','uMatA','uMatB','uV','uVR','uVP','uW','uWT','uLook'];
+    var GAS_FN = [
+      /* v1.3 plasma gas (ROOT 11:48 ET): GPU procedural smoke. Each burst emits a cloud that expands from its origin and is advected by curl noise; drawn behind surfaces and the wordmark. */
+      'vec2 curl(vec2 p){float e=.18;float c=fbm2(p);float nx=fbm2(p+vec2(e,0.)),ny=fbm2(p+vec2(0.,e));return vec2(ny-c,-(nx-c))/e;}',
+      'float gasAt(vec2 P,float mn,float t){float acc=0.;for(int i=0;i<4;i++){if(i>=uGasN)break;vec4 G=uGas[i];float age=G.z;if(age<0.||age>15.)continue;',
+      ' vec2 o=(P-G.xy)/mn;float fi=float(i);',
+      ' float grow=.22+age*.30;float rise=age*.03;',
+      ' vec2 q=o-vec2(0.,rise);',
+      ' vec2 w=curl(q*1.6+vec2(fi*3.1,age*.06)+vec2(t*.015,-t*.02));q-=w*(.06+age*.035);',
+      ' float d=length(q*vec2(1.,1.15));',
+      ' float env=exp(-d*d/(grow*grow))*(.55+.45*exp(-d*d/(grow*grow*4.)));',
+      ' vec2 nq=q*(2.4-min(age,12.)*.06)+vec2(fi*7.3,-age*.05);',
+      ' float n=fbm2(nq+w*.35);float n2=uGasQ>.5?fbm2(nq*2.3-w*.5+3.7):n;',
+      ' float dens=smoothstep(.22,.72,n*.65+n2*.35);',
+      ' float life=smoothstep(0.,.45,age)*(1.-smoothstep(7.,14.5,age));',
+      ' acc+=env*(.25+.75*dens)*life*G.w;}return acc;}'
+    ];
+    function gasFS() {
+      return [
+      '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
+      'varying vec2 vUv;',
+      'uniform vec2 uCss;uniform float uTime;uniform vec4 uGas[4];uniform int uGasN;uniform float uGasQ;',
+      'float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
+      'float vn(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}',
+      'float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*vn(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return s;}',
+      'float fbm2(vec2 p){return .667*vn(p)+.333*vn(p*2.03+vec2(17.1,9.2));}',
+      ].concat(GAS_FN, [
+      'void main(){float mn=min(uCss.x,uCss.y);gl_FragColor=vec4(gasAt(vUv*uCss,mn,uTime),0.,0.,1.);}',
+      ]).join('\n');
+    }
+    var CU = ['uN','uCss','uGain','uLight','uLightOn','uAccent','uEnergy','uTime','uMode','uR','uRP','uRM','uRN','uT0','uT1','uTR','uTP','uTS','uMatA','uMatB','uV','uVR','uVP','uW','uWT','uLook','uGasTex','uGasOn','uGlow'];
     function initGL() {
       if (!canvas) return false;
       var attrs = { alpha: false, depth: false, stencil: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default' };
@@ -227,6 +272,7 @@
           catch (e) { analytic = true; }
         }
         progs.comp = program(compositeFS(analytic), CU);
+        try { progs.gas = program(gasFS(), ['uCss','uTime','uGas','uGasN','uGasQ']); } catch (e) { progs.gas = null; }
         backend = (isGL2 ? 'webgl2' : 'webgl1') + (analytic ? '+analytic' : '+heightfield');
         blank = texFrom(null);
         return true;
@@ -315,7 +361,7 @@
       on(doc, 'visibilitychange', function () { if (doc.hidden) stop(); else { resize(false); request(); } });
       if (global.ResizeObserver) { var ro = new ResizeObserver(function () { resize(false); }); ro.observe(canvas); listeners.push([ro, 'ro']); }
       canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; stop(); root.classList.add('rv-static'); root.classList.remove('rv-live'); }, false);
-      canvas.addEventListener('webglcontextrestored', function () { lost = false; simA = simB = nrm = null; simW = simH = 0; progs = {}; if (initGL()) { if (text) text._upload(true); if (video) video._tex = null; root.classList.remove('rv-static'); root.classList.add('rv-live'); resize(true); } }, false);
+      canvas.addEventListener('webglcontextrestored', function () { lost = false; simA = simB = nrm = null; gasT = null; simW = simH = 0; progs = {}; if (initGL()) { if (text) text._upload(true); if (video) video._tex = null; root.classList.remove('rv-static'); root.classList.add('rv-live'); resize(true); } }, false);
     }
 
     /* --- DOM surfaces (glass gateways, tiles): spring physics driven by the same energy events --- */
@@ -379,7 +425,7 @@
       }
       var a = layer(0), b = layer(Math.max(2, size * 0.035)), d = layer(Math.max(4, size * 0.09));
       var out = x.createImageData(w, h), od = out.data;
-      for (var i = 0; i < od.length; i += 4) { od[i] = a[i]; od[i + 1] = Math.min(255, b[i] * (a[i] / 255) + a[i] * 0.15); od[i + 2] = Math.min(255, d[i] * (a[i] / 255)); od[i + 3] = 255; }
+      for (var i = 0; i < od.length; i += 4) { od[i] = a[i]; od[i + 1] = Math.min(255, b[i] * (a[i] / 255) + a[i] * 0.15); od[i + 2] = Math.min(255, d[i] * (a[i] / 255)); od[i + 3] = d[i]; /* v1.3: alpha = unmasked wide blur, used only for the burst glow halo */ }
       x.putImageData(out, 0, 0);
       return { canvas: c, w: w, h: h, padX: (w / dpr - r.width) / 2, padY: (h / dpr - r.height) / 2, cssW: w / dpr, cssH: h / dpr };
     }
@@ -488,6 +534,7 @@
     var segBuf = new Float32Array(MAX_SPLAT * 4), spBuf = new Float32Array(MAX_SPLAT * 2);
     var rBuf = new Float32Array(MAX_SURF * 4), rpBuf = new Float32Array(MAX_SURF * 4), rmBuf = new Float32Array(MAX_SURF * 4);
     var wBuf = new Float32Array(MAX_WAVE * 4), wtBuf = new Float32Array(MAX_WAVE * 2);
+    var gasBuf = new Float32Array(16);
     function quadDraw() { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     function simulate(steps) {
       var P = progs.sim; gl.useProgram(P.p); gl.viewport(0, 0, simW, simH);
@@ -541,12 +588,31 @@
         splats.length = 0;
       }
       /* composite */
-      var C = progs.comp, U = C.u; gl.useProgram(C.p); gl.viewport(0, 0, canvas.width, canvas.height); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      var C = progs.comp, U = C.u; gl.useProgram(C.p);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, (!analytic && nrm) ? nrm.t : blank); gl.uniform1i(U.uN, 0);
       gl.uniform2f(U.uCss, cssW, cssH); gl.uniform1f(U.uGain, analytic ? 22 : 16 * simScale * (reduce ? 0.6 : 1));
       gl.uniform2f(U.uLight, light[0], light[1]); gl.uniform1f(U.uLightOn, lightOn); gl.uniform3fv(U.uAccent, accent);
       gl.uniform1f(U.uEnergy, energy); gl.uniform1f(U.uTime, (now() - t0) / 1000); gl.uniform1f(U.uMode, mode);
       gl.uniform1f(U.uLook, look);
+      var tNow = now(); gas = gas.filter(function (g) { return tNow - g.t < GAS_LIFE; });
+      gasBuf.fill(0); for (var gi = 0; gi < gas.length; gi++) { var gg = gas[gi]; gasBuf.set([gg.x, gg.y, (tNow - gg.t) / 1000, gg.s], gi * 4); }
+      glow = glowAt(tNow);
+      var gasOn = 0;
+      if (!reduce && gas.length && progs.gas) {
+        var gs_ = tier >= 2 ? 0.22 : (coarse ? 0.3 : 0.4), gw = Math.max(8, Math.round(cssW * gs_)), gh = Math.max(8, Math.round(cssH * gs_));
+        if (!gasT || gw !== gasW || gh !== gasH) { freeTarget(gasT); gasT = makeGasTarget(gw, gh); gasW = gw; gasH = gh; }
+        if (gasT) {
+          var GP = progs.gas;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, gasT.fb); gl.viewport(0, 0, gasW, gasH); gl.useProgram(GP.p);
+          gl.uniform2f(GP.u.uCss, cssW, cssH); gl.uniform1f(GP.u.uTime, (tNow - t0) / 1000);
+          gl.uniform4fv(GP.u.uGas, gasBuf); gl.uniform1i(GP.u.uGasN, gas.length); gl.uniform1f(GP.u.uGasQ, tier >= 2 ? 0 : 1);
+          quadDraw(); gasOn = 1;
+        }
+      }
+      gl.useProgram(C.p); gl.viewport(0, 0, canvas.width, canvas.height); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, gasT ? gasT.t : blank); gl.uniform1i(U.uGasTex, 4); gl.uniform1f(U.uGasOn, gasOn);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(U.uGlow, glow);
       gl.uniform4fv(U.uR, rBuf); gl.uniform4fv(U.uRP, rpBuf); gl.uniform4fv(U.uRM, rmBuf); gl.uniform1i(U.uRN, nS);
       gl.uniform4fv(U.uW, wBuf); gl.uniform2fv(U.uWT, wtBuf);
       var tOn = 0;
@@ -567,9 +633,26 @@
       gl.activeTexture(gl.TEXTURE0);
       quadDraw(); frames++;
       renderReq = false;
-      if (waveAlive || springs || portalAlive || textAnim || (vidAlive && vOn)) raf = requestAnimationFrame(frame);
+      var fxAlive = (!reduce && gasAlive(now())) || glow > 0.001;
+      if (waveAlive || springs || portalAlive || textAnim || (vidAlive && vOn) || fxAlive) raf = requestAnimationFrame(frame);
       else { lastT = 0; if (!lightOn) energy = 0; }
     }
+
+    /* v1.3 burst: liquid ripple from the touch point (heightfield/analytic waves), glow envelope, plasma gas cloud. */
+    function burst(cx, cy) {
+      var p = toLocal(cx, cy), t = now();
+      light = p; lightOn = 1;
+      splat(p[0], p[1], p[0], p[1], reduce ? 26 : 34, reduce ? 0.8 : 1.6);
+      if (!reduce) { splat(p[0] - 40, p[1], p[0] + 40, p[1], 22, 0.7); }
+      glowT = t;
+      if (!reduce) { gas.push({ x: p[0], y: p[1], t: t, s: 1 }); if (gas.length > GAS_MAX) gas.shift(); }
+      var rg = regionAt(cx, cy);
+      emit('pulse', { x: cx, y: cy, strength: 1.2, kind: 'burst', region: rg.region, el: rg.el });
+      request();
+      return true;
+    }
+    function glowAt(t) { var e = (t - glowT) / 1000; if (e < 0 || e > 6) return 0; if (reduce) return 0.45 * (1 - e / 6); return e < .18 ? e / .18 : Math.pow(1 - (e - .18) / 5.82, 1.6); }
+    function gasAlive(t) { for (var i = 0; i < gas.length; i++) if (t - gas[i].t < GAS_LIFE) return true; return false; }
 
     function report() {
       var d = dts.slice().sort(function (a, b) { return a - b; }); var pct = function (q) { return d.length ? +d[Math.min(d.length - 1, Math.floor(d.length * q))].toFixed(2) : null; };
@@ -577,7 +660,7 @@
     }
     function destroy() { destroyed = true; stop(); listeners.forEach(function (l) { if (l[1] === 'ro') l[0].disconnect(); else l[0].removeEventListener(l[1], l[2], l[3]); }); }
 
-    var api = { on: subscribe, emit: emit, surface: surface, text: textHandle, video: videoHandle, pulse: pulse, open: open, arrive: arrive, request: request, report: report, destroy: destroy, get backend() { return backend; }, get reducedMotion() { return reduce; } };
+    var api = { on: subscribe, emit: emit, surface: surface, text: textHandle, video: videoHandle, pulse: pulse, burst: burst, open: open, arrive: arrive, request: request, report: report, destroy: destroy, get backend() { return backend; }, get reducedMotion() { return reduce; } };
     if (!initGL()) { root.classList.add('rv-static'); return Object.assign(api, { live: false }); }
     root.classList.add('rv-live'); root.classList.remove('rv-static');
     bindInput(); resize(true);
