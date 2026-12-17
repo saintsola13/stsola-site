@@ -66,8 +66,6 @@
       var r = hero.getBoundingClientRect();
       eng.burst(x != null ? x : r.left + r.width / 2, y != null ? y : r.top + r.height / 2);
     };
-    var btn = d.querySelector('[data-rv-transform]');
-    if (btn) btn.addEventListener('click', function () { burst(); });
     hero.style.cursor = 'pointer';
     var dn = null;
     hero.addEventListener('pointerdown', function (e) { dn = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { passive: true });

@@ -1,7 +1,7 @@
-/*! REANIV_SOUND v1.1.0 | REANIV_CORE audio layer | pure Web Audio synthesis: no audio files, no network, no AudioWorklet, no WASM */
+/*! REANIV_SOUND v1.2.0 | REANIV_CORE audio layer | pure Web Audio synthesis: no audio files, no network, no AudioWorklet, no WASM */
 (function (global) {
   'use strict';
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var KEY = 'rv:sound';
   var d = global.document;
 
@@ -167,7 +167,7 @@
         [-6, 6].forEach(function (dt) {
           var o = ctx.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = dt;
           var og = ctx.createGain(); og.gain.value = i === 0 ? 0.5 : 0.32;
-          o.connect(og); og.connect(g.pad); o.start(); g.padOsc.push(o);
+          o.connect(og); og.connect(g.pad); o.start(); g.padOsc.push({ o: o, f: f, i: i });
         });
       }
       g.lfo = ctx.createOscillator(); g.lfo.frequency.value = 0.035; g.lfoG = ctx.createGain(); g.lfoG.gain.value = 380;
@@ -178,6 +178,32 @@
       g.pad.disconnect(); g.pad.connect(g.padBreath); g.padBreath.connect(g.padLp);
       g.lfo2.connect(g.lfo2G); g.lfo2G.connect(g.padBreath.gain); g.lfo2.start();
     }
+    /* v1.2 (ROOT 11:53 ET): no bells / chimes / note hits. Taps only reshape the floaty ambient pad:
+       its voices glide (portamento) to a new consonant voicing chosen by tap position, and the filter opens
+       briefly then settles, so the noise smoothly changes with every tap. */
+    var VOICINGS = [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 0, 1], [0, -1, 0, 1], [0, 1, 1, 0], [0, 0, 2, 1], [0, 1, 0, 0]];
+    function padEvolve(x, y, strength) {
+      if (!S.ctx || !g.padOsc) return;
+      var ctx = S.ctx, t = ctx.currentTime, col = colorOf(page);
+      var nx = x == null ? 0.5 : Math.max(0, Math.min(0.999, x / Math.max(1, global.innerWidth)));
+      var ny = y == null ? 0.5 : Math.max(0, Math.min(0.999, y / Math.max(1, global.innerHeight)));
+      S.tapCount = (S.tapCount || 0) + 1;
+      var v = VOICINGS[(Math.floor(nx * 4) + Math.floor(ny * 3) + S.tapCount) % VOICINGS.length];
+      var shift = ny < 0.34 ? 12 : ny > 0.72 ? -12 : 0; /* top of screen lifts the pad an octave, bottom lowers it */
+      g.padOsc.forEach(function (vo) {
+        var m = deg(col[vo.i] + v[vo.i], vo.i === 0 ? -1 : 0) + (vo.i === 0 ? 0 : shift);
+        vo.o.frequency.setTargetAtTime(mtof(m), t, 0.9); /* slow glide = floaty, never a struck note */
+      });
+      var k = strength == null ? 1 : strength;
+      g.padLp.frequency.cancelScheduledValues(t);
+      g.padLp.frequency.setTargetAtTime(900 + 1500 * k, t, 0.35);
+      g.padLp.frequency.setTargetAtTime(900 + 250 * (S.tapCount % 3), t + 1.4, 1.6);
+      g.pad.gain.cancelScheduledValues(t);
+      var base = S.padOn ? 0.05 : 0.0001;
+      g.pad.gain.setTargetAtTime(Math.min(0.085, base + 0.03 * k), t, 0.45);
+      g.pad.gain.setTargetAtTime(base, t + 1.8, 1.4);
+    }
+
     function padFade(on) {
       if (!S.ctx || S.padOn === on) return; S.padOn = on;
       var t = S.ctx.currentTime; g.pad.gain.cancelScheduledValues(t); g.pad.gain.setTargetAtTime(on ? 0.05 : 0.0001, t, on ? 2.2 : 3.0);
@@ -197,58 +223,34 @@
       if (!S.on || !S.ctx || S.hidden) return;
       var now = Date.now();
       switch (ev.type) {
-        case 'down': {
+        case 'down':
           active();
           if (now - S.lastTap < 70) break;
           S.lastTap = now;
-          var col = colorOf(ev.region || page), m = noteAt(ev.x, ev.y);
-          /* snap to the nearest chord tone of the region's color when close, else keep the positional lydian note */
-          bell(m, { x: ev.x, amp: 0.15, release: 3.4, ratio: ev.region === 'null-society' ? 1.41 : 2.0, index: 0.8 });
-          if (ev.el) bell(deg(col[0], 0), { x: ev.x, amp: 0.05, attack: 0.12, release: 4.2, delay: 0.05 });
+          padEvolve(ev.x, ev.y, 0.8);
           break;
-        }
         case 'drag':
           active();
-          if (!S.swell) swellStart(ev.x, ev.y); else swellMove(ev.x, ev.y, ev.speed);
-          S.lastDrag = now;
+          if (now - S.lastDrag > 220) { S.lastDrag = now; padEvolve(ev.x, ev.y, 0.45); }
           break;
         case 'up':
-          swellEnd();
           break;
         case 'hover':
-          if (now - S.lastShim > 900 && (ev.speed || 0) > 0.05) { S.lastShim = now; active(); shimmer({ x: ev.x, amp: 0.008, dur: 1.2, freq: 4200 }); }
-          break;
         case 'scroll':
-          if (now - S.lastShim > 700 && Math.abs(ev.dy || 0) > 6) { S.lastShim = now; active(); shimmer({ amp: 0.009, dur: 1.6, freq: 3000 + Math.min(2000, (ev.speed || 0) * 600), sweep: 0.7 }); }
-          break;
+          break; /* v1.2: no shimmer / hover sounds */
         case 'pulse':
           if (ev.kind === 'open') break;
           active();
-          if (ev.kind === 'burst') {
-            /* v4 wordmark burst: soft melodic swell — rising chord with slow attacks and long tails, plus a breath of shimmer */
-            var cb = colorOf(page);
-            cb.forEach(function (k, i) { bell(deg(k, 0) + 12, { delay: i * 0.16, amp: 0.075 - i * 0.008, attack: 0.55 + i * 0.12, release: 5.2, x: ev.x, ratio: 2.0, index: 0.35 }); });
-            bell(deg(cb[0], 2) + 12, { delay: 0.7, amp: 0.035, attack: 0.9, release: 4.6, x: ev.x, ratio: 3.0, index: 0.3 });
-            shimmer({ x: ev.x, amp: 0.014, dur: 3.2, freq: 2600, sweep: 1.4 });
-            break;
-          }
-          if (ev.kind === 'transform') { var c = colorOf(page); c.forEach(function (k, i) { bell(deg(k, 1) + 12, { delay: i * 0.11, amp: 0.09, attack: 0.06, release: 3.8, x: ev.x, ratio: 3.0, index: 0.5 }); }); shimmer({ x: ev.x, amp: 0.02, dur: 2.2 }); }
+          if (ev.kind === 'burst' || ev.kind === 'transform') padEvolve(ev.x, ev.y, 1.3); /* wordmark burst: deeper, longer floaty swell of the pad */
           break;
-        case 'open': {
+        case 'open':
           active();
-          var co = colorOf(ev.id || page);
-          co.forEach(function (k, i) { bell(deg(k, 1) + 12, { delay: i * 0.09, amp: 0.11 - i * 0.012, attack: 0.05 + i * 0.02, release: 3.6, ratio: 2.0 }); });
-          shimmer({ amp: 0.02, dur: 1.8, freq: 2400, sweep: 2.2 });
+          padEvolve(null, null, 0.9);
           break;
-        }
-        case 'arrive': {
-          if (!ev.reverse && !opts.arriveAlways) { /* arriving into a section: soft chord settle */ }
+        case 'arrive':
           active();
-          var ca = colorOf(page).slice().reverse();
-          var top = ev.reverse ? 1 : 2;
-          ca.forEach(function (k, i) { bell(deg(k, top) + (ev.reverse ? 0 : 12), { delay: 0.1 + i * 0.16, amp: 0.07, attack: 0.09, release: 4.0, ratio: 2.0, index: 0.5 }); });
+          padEvolve(null, null, 0.6);
           break;
-        }
       }
     }
 
@@ -263,8 +265,7 @@
         if (persist !== false) { try { localStorage.setItem(KEY, 'on'); } catch (e) {} }
         d.documentElement.classList.add('rv-sound-on');
         var nv = d.getElementById('null-video'); if (nv) duck(!nv.muted && !nv.paused && nv.volume > 0);
-        /* gentle welcome: the page chord rising */
-        var c = colorOf(page); c.forEach(function (k, i) { bell(deg(k, 1) + 12, { delay: 0.05 + i * 0.14, amp: 0.07, attack: 0.08, release: 3.6 }); });
+        /* v1.2: no welcome chime; the ambient pad fades in on its own */
         return true;
       });
     }

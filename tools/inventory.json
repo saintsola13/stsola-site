@@ -248,55 +248,6 @@
     ]
    },
    {
-    "id": "inside",
-    "name": "Inside the Server",
-    "items": [
-     {
-      "n": "NULL_TV",
-      "d": "24/7 underground broadcast with daily hacker talks.",
-      "u": "https://discord.gg/Y7EGtJpaTU",
-      "via": "In the Discord",
-      "old": "Homepage #null-society (list item, no own URL)",
-      "order": 5,
-      "thumb": "null-discord"
-     },
-     {
-      "n": "NULL_FM",
-      "d": "Radio station playing St Sola's original tracks.",
-      "u": "https://discord.gg/Y7EGtJpaTU",
-      "via": "In the Discord",
-      "old": "Homepage #null-society (list item, no own URL)",
-      "order": 6,
-      "thumb": "null-discord"
-     },
-     {
-      "n": "0x00 — News Feeds",
-      "d": "AI, tech & cybersecurity news feeds, run by the server bot 0x00.",
-      "u": "https://discord.gg/Y7EGtJpaTU",
-      "via": "In the Discord",
-      "old": "Homepage #null-society (list item, no own URL)",
-      "order": 7,
-      "thumb": "null-discord"
-     },
-     {
-      "n": "NULL_GEN",
-      "d": "Creative / gen-art corner.",
-      "u": "https://discord.gg/Y7EGtJpaTU",
-      "via": "In the Discord",
-      "old": "Homepage #null-society (list item, no own URL)",
-      "order": 8,
-      "thumb": "null-discord"
-     },
-     {
-      "n": "THE VOID",
-      "d": "Coming soon.",
-      "u": null,
-      "old": "Homepage #null-society (list item, coming soon)",
-      "order": 9
-     }
-    ]
-   },
-   {
     "id": "builds",
     "name": "NULL Builds",
     "items": [

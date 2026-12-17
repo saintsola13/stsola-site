@@ -4,7 +4,7 @@ Writes index.html, lab.html, null-society.html, connections.html, support.html. 
 import json, html, os, re
 from urllib.parse import urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = 'rb4'
+V = 'rb5'
 inv = json.load(open(os.path.join(ROOT, 'tools', 'inventory.json')))
 e = lambda s: html.escape(s or '', quote=True)
 
@@ -88,7 +88,8 @@ def item_html(it, kind):
     if it.get('more'):
         more = f'<details class="it-more"><summary>What is it?</summary><p>{e(it["more"])}</p></details>'
     if not u:
-        return f'<li class="it it-off" data-rv-tile><div class="it-a">{inner.replace(e(meta), "Coming soon")}</div></li>'
+        # hotfix 2026-12-16: guard empty meta; str.replace('', x) injects x between every character (garbled THE VOID card).
+        return f'<li class="it it-off" data-rv-tile><div class="it-a">{(inner.replace(e(meta), "Coming soon") if e(meta) else inner)}</div></li>'
     return f'<li class="it" data-rv-tile><a class="it-a"{attrs} aria-label="{e(label)}">{inner}</a>{more}</li>'
 
 def gate_page(key, slug, desc, atmos='graphite', top=''):
@@ -119,7 +120,6 @@ home += '''<main id="main">
 <section class="hero" aria-labelledby="identity">
 <h1 id="identity" class="identity" data-rv-text>St Sola</h1>
 <p class="tagline">Builder. Saint. Creator.</p>
-<button class="rv-transform" type="button" data-rv-transform><span class="rv-dot" aria-hidden="true"></span><span>Touch the name</span></button>
 </section>
 <nav id="gates" class="gates" aria-label="Gateways">
 <a class="gate gate-lab" href="/lab" data-gate="lab" data-rv-gate><span class="gate-k">01</span><span class="gate-t">THE LAB</span><span class="gate-d">Every independent build</span><span class="gate-arrow" aria-hidden="true">→</span></a>
