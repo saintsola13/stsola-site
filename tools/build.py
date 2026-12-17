@@ -4,7 +4,7 @@ Writes index.html, lab.html, null-society.html, connections.html, support.html. 
 import json, html, os, re
 from urllib.parse import urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = 'rb9'
+V = 'rb10'
 inv = json.load(open(os.path.join(ROOT, 'tools', 'inventory.json')))
 e = lambda s: html.escape(s or '', quote=True)
 
@@ -20,14 +20,20 @@ def head(title, desc, path, extra=''):
 <meta name="color-scheme" content="dark">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:image" content="https://stsola.com/assets/hero-bg.jpg">
+<meta property="og:image" content="https://stsola.com/brand/og-rebirth-v10.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
 <meta property="og:url" content="https://stsola.com{path}">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{e(title)}">
 <meta name="twitter:description" content="{e(desc)}">
-<meta name="twitter:image" content="https://stsola.com/assets/hero-bg.jpg">
-<link rel="icon" href="/assets/stsola-logo.jpg?v=r1031">
+<meta name="twitter:image" content="https://stsola.com/brand/og-rebirth-v10.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32-v10.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192-v10.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/icon-180-v10.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="canonical" href="https://stsola.com{path}">
 <link rel="stylesheet" href="/assets/rebirth.css?v={V}">
 {extra}<script async src="https://www.googletagmanager.com/gtag/js?id=G-QTEKXNP9S3"></script>
