@@ -64,7 +64,13 @@ function extract(body) {
   return out.map((x) => ({ d: clip(String(x.d || "").split(" ")[0], 40), b: blockedOrigin(x.b).slice(0, 120) }));
 }
 
+// Preview isolation (REBIRTH / AUDIT ADDENDUM_004): previews share the production KV + MAILER bindings,
+// so write paths only run on the production apex. Everything else gets a refusal and writes nothing.
+const PROD_HOST = "stsola.com";
+const isProd = (request) => { try { return new URL(request.url).hostname === PROD_HOST; } catch { return false; } };
+
 export async function onRequestPost({ request, env, waitUntil }) {
+  if (!isProd(request)) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   const len = parseInt(request.headers.get("content-length") || "0", 10);
   if (len > MAX_BYTES) return new Response(null, { status: 413 });
   const g = await guard(env, "csprl", await ipHash(request), { mode: "fixed", limit: RL_MAX, windowS: RL_WINDOW });

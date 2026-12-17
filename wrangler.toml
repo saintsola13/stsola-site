@@ -16,3 +16,20 @@ service = "stsola-mailer"
 name = "GUARD"
 class_name = "Guard"
 script_name = "stsola-guard"
+
+# REBIRTH (ROOT-approved 2026-12-16 10:31 ET): separate preview storage.
+# Preview deployments bind GUESTBOOK to the preview-only namespace. Because kv_namespaces is overridden here,
+# the other non-inheritable bindings (services MAILER, durable_objects GUARD) are redeclared identically.
+# Top-level (production) bindings above are unchanged.
+[[env.preview.kv_namespaces]]
+binding = "GUESTBOOK"
+id = "2f9627b5b7aa43fba3a13fa7a4b71b85"
+
+[[env.preview.services]]
+binding = "MAILER"
+service = "stsola-mailer"
+
+[[env.preview.durable_objects.bindings]]
+name = "GUARD"
+class_name = "Guard"
+script_name = "stsola-guard"

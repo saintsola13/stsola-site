@@ -100,7 +100,13 @@ async function telegram(env, d, id, emailed) {
   } catch { return false; }
 }
 
+// Preview isolation (REBIRTH / AUDIT ADDENDUM_004): previews share the production KV + MAILER bindings,
+// so write paths only run on the production apex. Everything else gets a refusal and writes nothing.
+const PROD_HOST = "stsola.com";
+const isProd = (request) => { try { return new URL(request.url).hostname === PROD_HOST; } catch { return false; } };
+
 export async function onRequestPost({ request, env, waitUntil }) {
+  if (!isProd(request)) return json({ error: "Project requests are disabled on preview deployments. Email info@stsola.us." }, 503);
   const origin = request.headers.get("Origin");
   if (origin) {
     let host = ""; try { host = new URL(origin).hostname; } catch {}

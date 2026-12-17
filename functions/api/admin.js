@@ -187,6 +187,11 @@ export async function handleAdmin(context, mode) {
   }
 }
 
+// Preview isolation (ROOT-approved 2026-12-16 10:31 ET): admin write branches refuse any hostname other than the production apex.
+const ADMIN_PROD_HOST = "stsola.com";
+const adminIsProd = (request) => { try { return new URL(request.url).hostname === ADMIN_PROD_HOST; } catch { return false; } };
+const previewWriteRefused = () => jsonResp({ error: "Admin changes are disabled on preview deployments" }, 403);
+
 async function adminAfterAuth(request, env, kv, url, action) {
   // GET /api/admin?action=csp  — CSP report-only counts (directive|blocked origin per day), read-only, admin only
   if (request.method === "GET" && action === "csp") {
@@ -211,6 +216,7 @@ async function adminAfterAuth(request, env, kv, url, action) {
 
   // DELETE /api/admin?key=entry:xxx:yyy  — delete one comment
   if (request.method === "DELETE") {
+    if (!adminIsProd(request)) return previewWriteRefused();
     const key = url.searchParams.get("key");
     if (!key || !key.startsWith(ENTRY_PREFIX)) {
       return jsonResp({ error: "Invalid key" }, 400);
@@ -221,6 +227,7 @@ async function adminAfterAuth(request, env, kv, url, action) {
 
   // POST /api/admin?action=profile  — save admin profile
   if (request.method === "POST" && action === "profile") {
+    if (!adminIsProd(request)) return previewWriteRefused();
     let body;
     try { body = await request.json(); }
     catch { return jsonResp({ error: "Invalid JSON" }, 400); }
@@ -235,6 +242,7 @@ async function adminAfterAuth(request, env, kv, url, action) {
 
   // POST /api/admin?action=tips  — save tip addresses
   if (request.method === "POST" && action === "tips") {
+    if (!adminIsProd(request)) return previewWriteRefused();
     let body;
     try { body = await request.json(); }
     catch { return jsonResp({ error: "Invalid JSON" }, 400); }
