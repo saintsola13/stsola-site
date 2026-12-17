@@ -305,3 +305,9 @@ html[data-mat="b"].rv-live .gate,html[data-mat="b"].rv-live .it,html[data-mat="b
 .it-a:hover>.it-mono,.it-a:focus-visible>.it-mono,.it:active>.it-mono{border-color:rgba(238,241,246,.62);color:#fff}
 @media (min-width:760px){.it-thumb,.it-a>.it-mono{width:128px;height:80px;min-width:128px;border-radius:11px}.it-a:has(>.it-mono){grid-template-columns:128px 1fr auto}}
 @media (max-width:380px){.it-thumb,.it-a>.it-mono{width:80px;height:50px;min-width:80px}.it-a:has(>.it-mono){grid-template-columns:80px 1fr auto}}
+
+/* rb9: wordmark drawn by a local canvas inside the scrolling hero (no fixed-canvas copy -> no doubled name while scrolling) */
+.identity{position:relative}
+.identity-fx{position:absolute;pointer-events:none;z-index:1;display:none}
+html.rv-word-local .identity-fx{display:block}
+html.rv-word-local .identity{background:none!important;color:transparent!important;filter:none!important;-webkit-text-fill-color:transparent}

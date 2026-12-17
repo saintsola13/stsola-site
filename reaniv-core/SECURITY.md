@@ -123,3 +123,14 @@ ad1cad6e20362226743bda4d33e407b48430311a1dbd771bd8119f9798461901  assets/rebirth
 - Diff 588af8ac..265526cc: engine reaniv-core.js unchanged, so touchstart/touchmove/touchend still emit down/drag/up. rebirth.js only lost the removed "Touch the name" button handler. In 588af8ac each touch fired an immediate bell (35 ms attack) and drags drove a sustained swell that followed the finger. rb5-rb7 removed those and answered taps with slow 0.45-0.95 s swells over a louder pad, so touches were not felt.
 - v1.5.0: idle pad 0.05, breath 0.028. New touch voice (sine + triangle + soft octave sine, resonant lowpass): 45 ms raised-cosine bloom on every touchstart, held while the finger is down; drag glides pitch (continuous C Lydian by X), filter brightness (by Y) and pan with 30-35 ms setTargetAtTime; release glides out ~1.9 s. Wordmark burst: 60 ms deeper/wider bloom plus breath. MEDIA iOS unlock (playback session, silent blob: <audio playsinline>, gesture unlock) unchanged. No bells, chimes, FM, chirps or clicks.
 - SHA-256: dfea607fb5f8af231b0eca45ce03036c8f23b684ef8cf7f120175aa03cfae5ee  assets/reaniv-core/reaniv-sound.js
+
+## rb9 (2026-12-17 ~08:55 AM ET): REANIV_CORE v1.4.0, iPhone scroll doubling fix + vibrant wordmark tap (ROOT 8:40 AM ET)
+- Cause: the position:fixed REANIV canvas drew the "St Sola" wordmark and the tile/box glass + edge outlines from getBoundingClientRect() each frame; on iOS Safari momentum scroll the fixed canvas repaint lags the compositor-thread scroll by 1-2 frames, so the name and box lines appeared doubled/ghosted.
+- Fix: the fixed canvas no longer draws the wordmark (tOn = 0) or surface outlines (uRN = 0 except during the portal transition). The wordmark is drawn by a local 2D canvas (.identity-fx) placed inside the h1 in the scrolling hero, so it moves on the same compositor layer as the page. DOM frosted tiles own their borders.
+- Scroll stays reactive: scroll events gently splat/stir the liquid field proportional to scroll velocity.
+- Tap directly on "St Sola": vibrant prism colour (cyan/magenta/violet/gold/pink) ignites the letters, their halo, the ripple rings and the plasma gas; eases back to monochrome over ~13 s. Taps on the hero outside the wordmark no longer trigger the burst.
+- reaniv-core.js v1.4.0 sha256 5a332b85fc18ada3d2df3b61e4728477699e7e47442131ba12f7fcde0dd6cd36
+- rebirth.js sha256 23f4686ac28858aa42d858caf3cafac57bed23b86eda7b2d228fd1c8701d80db
+- rebirth.css sha256 0d5fe65d6e5841bfc83950eeb93f3f3e44892b73db80a6ad4737f68579076e78
+- reaniv-sound.js v1.5.0 unchanged, sha256 dfea607fb5f8af231b0eca45ce03036c8f23b684ef8cf7f120175aa03cfae5ee
+- Cache-bust ?v=rb9. CSP unchanged.

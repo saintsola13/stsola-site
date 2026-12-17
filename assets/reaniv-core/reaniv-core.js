@@ -1,7 +1,7 @@
 /*! REANIV_CORE v1.3.0 | shared interaction engine | first showcase: StSola.com | no dependencies, no WASM, no network */
 (function (global) {
   'use strict';
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var MAX_SURF = 12, MAX_SPLAT = 8, MAX_WAVE = 8;
 
   /* Material registry (configurable). Shader reads: x=tint level, y=reflectivity, z=hairline, w=refraction gain. */
@@ -48,7 +48,8 @@
       'uniform sampler2D uN;uniform vec2 uCss;uniform float uGain;uniform vec2 uLight;uniform float uLightOn;uniform vec3 uAccent;uniform float uEnergy;uniform float uTime;uniform float uMode;',
       'uniform vec4 uR[12];uniform vec4 uRP[12];uniform vec4 uRM[12];uniform int uRN;',
       'uniform sampler2D uT0;uniform sampler2D uT1;uniform vec4 uTR;uniform vec4 uTP;uniform vec2 uTS;uniform vec4 uMatA;uniform vec4 uMatB;',
-      'uniform sampler2D uV;uniform vec4 uVR;uniform vec4 uVP;uniform float uLook;uniform sampler2D uGasTex;uniform float uGasOn;uniform float uGlow;',
+      'uniform sampler2D uV;uniform vec4 uVR;uniform vec4 uVP;uniform float uLook;uniform sampler2D uGasTex;uniform float uGasOn;uniform float uGlow;uniform float uPrism;',
+      'vec3 prism(float h){return .55+.45*cos(6.28318*(h+vec3(0.,.33,.67)));}',
       'uniform vec4 uW[8];uniform vec2 uWT[8];',
       'float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
       'float vn(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}',
@@ -99,7 +100,10 @@
       ' vec3 pl=mix(vec3(.80,.82,.86),vec3(.74,.76,.84),uMode);',
       ' col+=pl*sp*.5+pl*smoothstep(.004,.05,sl)*.03*vg;',
       ' col+=uAccent*smoothstep(.05,.14,sl)*clamp(uEnergy,0.,1.)*.07;',
-      ' if(uGasOn>.5){float gs=texture2D(uGasTex,vUv).r;float lum=dot(col,vec3(.333));gs*=1.-smoothstep(.25,.7,lum)*.55;col+=vec3(.82,.85,.89)*min(gs,1.6)*.62;}',
+      ' if(uPrism>.001){col+=prism(P.x/uCss.x*.6+P.y/uCss.y*.4+uTime*.08)*smoothstep(.01,.12,sl)*uPrism*.55;}',
+      ' if(uGasOn>.5){float gs=texture2D(uGasTex,vUv).r;float lum=dot(col,vec3(.333));gs*=1.-smoothstep(.25,.7,lum)*.55;vec3 gasC=vec3(.82,.85,.89);',
+      '  if(uPrism>.001){vec3 pc=prism(vUv.x*.55+(1.-vUv.y)*.35+uTime*.05+gs*.25);gasC=mix(gasC,pc*1.15,uPrism);}',
+      '  col+=gasC*min(gs,1.6)*(.62+.25*uPrism);}',
       ' for(int i=0;i<12;i++){if(i>=uRN)break;vec4 R=uR[i];vec4 Q=uRP[i];vec4 M=uRM[i];vec2 c=R.xy+R.zw*.5;vec2 hb=R.zw*.5;float sd=rbox(P-c,hb,Q.x);if(sd>3.)continue;',
       '  float ins=1.-smoothstep(-.75,.75,sd);vec2 e=vec2(1.,0.);vec2 eg=normalize(vec2(rbox(P-c+e.xy,hb,Q.x)-rbox(P-c-e.xy,hb,Q.x),rbox(P-c+e.yx,hb,Q.x)-rbox(P-c-e.yx,hb,Q.x))+1e-5);',
       '  float bev=smoothstep(-14.,0.,sd);vec3 Ng=normalize(vec3(-g*M.w+eg*bev*.55,1.));',
@@ -255,7 +259,7 @@
       'void main(){float mn=min(uCss.x,uCss.y);gl_FragColor=vec4(gasAt(vUv*uCss,mn,uTime),0.,0.,1.);}',
       ]).join('\n');
     }
-    var CU = ['uN','uCss','uGain','uLight','uLightOn','uAccent','uEnergy','uTime','uMode','uR','uRP','uRM','uRN','uT0','uT1','uTR','uTP','uTS','uMatA','uMatB','uV','uVR','uVP','uW','uWT','uLook','uGasTex','uGasOn','uGlow'];
+    var CU = ['uN','uCss','uGain','uLight','uLightOn','uAccent','uEnergy','uTime','uMode','uR','uRP','uRM','uRN','uT0','uT1','uTR','uTP','uTS','uMatA','uMatB','uV','uVR','uVP','uW','uWT','uLook','uGasTex','uGasOn','uGlow','uPrism'];
     function initGL() {
       if (!canvas) return false;
       var attrs = { alpha: false, depth: false, stencil: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default' };
@@ -356,7 +360,7 @@
       var end = function (e) { for (var i = 0; i < e.changedTouches.length; i++) up('t' + e.changedTouches[i].identifier); };
       on(global, 'touchend', end, { passive: true }); on(global, 'touchcancel', end, { passive: true });
       var lastSY = global.scrollY || 0, lastST = 0;
-      on(global, 'scroll', function () { request(); var y = global.scrollY || 0, t = now(); if (t - lastST > 40) { emit('scroll', { y: y, dy: y - lastSY, speed: Math.abs(y - lastSY) / Math.max(16, t - lastST) }); lastSY = y; lastST = t; } }, { passive: true });
+      on(global, 'scroll', function () { request(); var y = global.scrollY || 0, t = now(); if (t - lastST > 40) { var sv = Math.abs(y - lastSY) / Math.max(16, t - lastST); emit('scroll', { y: y, dy: y - lastSY, speed: sv }); if (!reduce) { var sx = cssW * (0.2 + 0.6 * ((Math.sin(y * 0.013) + 1) / 2)), sy = (y - lastSY) > 0 ? cssH * 0.78 : cssH * 0.22; splat(sx, sy, sx, sy - (y - lastSY) * 0.3, 46, Math.min(0.22, 0.05 + sv * 0.08)); } lastSY = y; lastST = t; } }, { passive: true });
       on(global, 'resize', function () { resize(false); }, { passive: true });
       on(doc, 'visibilitychange', function () { if (doc.hidden) stop(); else { resize(false); request(); } });
       if (global.ResizeObserver) { var ro = new ResizeObserver(function () { resize(false); }); ro.observe(canvas); listeners.push([ro, 'ro']); }
@@ -456,6 +460,7 @@
         T.A = build(idx); T.ready = true; root.classList.add('rv-text-live'); request();
         if (o.onReady) o.onReady(comps[idx]);
       });
+      T._glow = function () { return glow; }; T._prism = function () { return prismAt(now()); }; T.texture = function () { return T.A ? T.A.tex.canvas : null; }; T._glowT = function () { return glowT; };
       text = T; return T;
     }
 
@@ -612,8 +617,8 @@
       gl.useProgram(C.p); gl.viewport(0, 0, canvas.width, canvas.height); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, gasT ? gasT.t : blank); gl.uniform1i(U.uGasTex, 4); gl.uniform1f(U.uGasOn, gasOn);
       gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1f(U.uGlow, glow);
-      gl.uniform4fv(U.uR, rBuf); gl.uniform4fv(U.uRP, rpBuf); gl.uniform4fv(U.uRM, rmBuf); gl.uniform1i(U.uRN, nS);
+      gl.uniform1f(U.uGlow, glow); gl.uniform1f(U.uPrism, prismAt(tNow));
+      gl.uniform4fv(U.uR, rBuf); gl.uniform4fv(U.uRP, rpBuf); gl.uniform4fv(U.uRM, rmBuf); gl.uniform1i(U.uRN, portal && portal.cur ? nS : 0); /* rb9: DOM tiles own their borders; canvas draws no duplicate box outlines */
       gl.uniform4fv(U.uW, wBuf); gl.uniform2fv(U.uWT, wtBuf);
       var tOn = 0;
       if (text && text.ready && text.A) {
@@ -623,7 +628,7 @@
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, text.A.glt); gl.uniform1i(U.uT0, 1);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, text.B ? text.B.glt : text.A.glt); gl.uniform1i(U.uT1, 2);
         gl.uniform4fv(U.uMatA, text.A.mat); gl.uniform4fv(U.uMatB, text.B ? text.B.mat : text.A.mat);
-        tOn = tr.bottom > -40 && tr.top < cssH + 40 ? 1 : 0;
+        tOn = 0; /* rb9: wordmark is drawn by a local canvas inside the scrolling hero (see rebirth.js) */
       } else { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blank); gl.uniform1i(U.uT0, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, blank); gl.uniform1i(U.uT1, 2); }
       var vOn = video && video.on && video._tex && video.visible ? 1 : 0;
       gl.uniform4f(U.uTP, tOn, text ? text.mix : 0, 1, video && video.aspect ? video.aspect : 16 / 9);
@@ -644,13 +649,17 @@
       light = p; lightOn = 1;
       splat(p[0], p[1], p[0], p[1], reduce ? 26 : 34, reduce ? 0.8 : 1.6);
       if (!reduce) { splat(p[0] - 40, p[1], p[0] + 40, p[1], 22, 0.7); }
-      glowT = t;
+      glowT = t; prismT = t;
       if (!reduce) { gas.push({ x: p[0], y: p[1], t: t, s: 1 }); if (gas.length > GAS_MAX) gas.shift(); }
       var rg = regionAt(cx, cy);
       emit('pulse', { x: cx, y: cy, strength: 1.2, kind: 'burst', region: rg.region, el: rg.el });
       request();
       return true;
     }
+    /* rb9 (ROOT 8:40 AM ET): tapping "St Sola" ignites vibrant prism colour in the plasma gas, ripple rings and wordmark halo;
+       it eases back to monochrome over ~6-13 s. */
+    var prismT = -1e9;
+    function prismAt(t) { var e = (t - prismT) / 1000; if (e < 0 || e > 13) return 0; return e < .25 ? e / .25 : Math.pow(1 - (e - .25) / 12.75, 1.3); }
     function glowAt(t) { var e = (t - glowT) / 1000; if (e < 0 || e > 6) return 0; if (reduce) return 0.45 * (1 - e / 6); return e < .18 ? e / .18 : Math.pow(1 - (e - .18) / 5.82, 1.6); }
     function gasAlive(t) { for (var i = 0; i < gas.length; i++) if (t - gas[i].t < GAS_LIFE) return true; return false; }
 

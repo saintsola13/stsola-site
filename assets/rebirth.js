@@ -69,10 +69,97 @@
     hero.style.cursor = 'pointer';
     var dn = null;
     hero.addEventListener('pointerdown', function (e) { dn = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { passive: true });
-    hero.addEventListener('pointerup', function (e) { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) < 14 && Date.now() - dn.t < 700) burst(e.clientX, e.clientY); dn = null; }, { passive: true });
+    hero.addEventListener('pointerup', function (e) { var hr = hero.getBoundingClientRect(), pad = 18; var onName = e.clientX >= hr.left - pad && e.clientX <= hr.right + pad && e.clientY >= hr.top - pad && e.clientY <= hr.bottom + pad; /* rb9: vibrant burst only when tapping directly on the wordmark */ if (onName && dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) < 14 && Date.now() - dn.t < 700) burst(e.clientX, e.clientY); dn = null; }, { passive: true });
     hero.addEventListener('pointercancel', function () { dn = null; }, { passive: true });
     var rw = innerWidth, rt = 0;
     window.addEventListener('resize', function () { if (Math.abs(innerWidth - rw) < 2) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(function () { T.refresh(); }, 180); }, { passive: true });
+    /* rb9 (ROOT 8:40 AM ET): the visible wordmark lives INSIDE the scrolling hero (a local canvas layered over the h1),
+       so it scrolls on the same compositor layer as the page. The fixed REANIV canvas no longer draws the letters,
+       which removes the 1-2 frame lag / doubled "St Sola" during iPhone momentum scrolling.
+       The local canvas reproduces the frosted-light platinum look and adds the burst glow + prism colour halo. */
+    (function () {
+      var cv = d.createElement('canvas'); cv.className = 'identity-fx'; cv.setAttribute('aria-hidden', 'true');
+      hero.appendChild(cv);
+      var cx = cv.getContext('2d'), tc = null, tex = null, ready = false, rafL = 0, lastKey = '';
+      var reduceM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function prep() {
+        tex = T.texture && T.texture(); if (!tex) return false;
+        tc = d.createElement('canvas'); tc.width = tex.width; tc.height = tex.height;
+        var g = tc.getContext('2d'), im = g.createImageData(tex.width, tex.height), src = tex.getContext('2d').getImageData(0, 0, tex.width, tex.height).data, o = im.data;
+        var H = tex.height;
+        for (var y = 0; y < H; y++) {
+          var yy = y / H, v = yy < .55 ? 255 - (255 - 217) * (yy / .55) : 217 - (217 - 174) * ((yy - .55) / .45);
+          for (var x = 0; x < tex.width; x++) { var i = (y * tex.width + x) * 4; o[i] = v; o[i + 1] = Math.min(255, v + 2); o[i + 2] = Math.min(255, v + 6); o[i + 3] = src[i]; }
+        }
+        g.putImageData(im, 0, 0);
+        var dpr = cv.width / Math.max(1, parseFloat(cv.style.width) || cv.width);
+        return true;
+      }
+      function size() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var hr = hero.getBoundingClientRect(), r = hero.getBoundingClientRect();
+        if (!tex) return;
+        var w = tex.width / dpr, h = tex.height / dpr;
+        cv.style.width = w + 'px'; cv.style.height = h + 'px';
+        cv.style.left = (r.left - hr.left + r.width / 2 - w / 2) + 'px';
+        cv.style.top = (r.top - hr.top + r.height / 2 - h / 2) + 'px';
+        if (cv.width !== tex.width || cv.height !== tex.height) { cv.width = tex.width; cv.height = tex.height; }
+      }
+      function prismC(h, a) { var c = function (o) { return Math.round(255 * (.55 + .45 * Math.cos(6.28318 * (h + o)))); }; return 'rgba(' + c(0) + ',' + c(.33) + ',' + c(.67) + ',' + a + ')'; }
+      function draw(force) {
+        if (!ready && T.ready) { if (getComputedStyle(hero.parentNode).position === 'static') hero.parentNode.style.position = 'relative'; if (prep()) { size(); ready = true; d.documentElement.classList.add('rv-word-local'); } }
+        if (!ready) return false;
+        var gl = T._glow ? T._glow() : 0, pr = T._prism ? T._prism() : 0, t = performance.now();
+        var key = gl.toFixed(3) + '|' + pr.toFixed(3);
+        if (!force && key === lastKey) return gl > 0.001 || pr > 0.001;
+        lastKey = key;
+        var W = cv.width, Hh = cv.height; cx.clearRect(0, 0, W, Hh);
+        var dx = reduceM ? 0 : Math.sin(t * .0009) * W * .004, dy = reduceM ? 0 : Math.cos(t * .0007) * Hh * .01;
+        /* halo: white glow that ignites into iridescent prism colours on tap */
+        var halo = Math.max(gl, pr * .9);
+        if (halo > .002) {
+          cx.save();
+          cx.shadowColor = 'rgba(255,255,255,' + Math.min(1, .85 * halo) + ')'; cx.shadowBlur = W * .035 * (0.6 + halo);
+          cx.globalAlpha = Math.min(1, halo * 1.1); cx.drawImage(tc, dx, dy);
+          if (pr > .002) {
+            cx.shadowColor = 'transparent'; cx.globalCompositeOperation = 'source-atop';
+            var grd = cx.createLinearGradient(0, 0, W, Hh);
+            var ph = t * .00012;
+            grd.addColorStop(0, prismC(ph, Math.min(1, pr))); grd.addColorStop(.28, prismC(ph + .18, Math.min(1, pr)));
+            grd.addColorStop(.55, prismC(ph + .42, Math.min(1, pr))); grd.addColorStop(.8, prismC(ph + .62, Math.min(1, pr))); grd.addColorStop(1, prismC(ph + .85, Math.min(1, pr)));
+            cx.fillStyle = grd; cx.fillRect(0, 0, W, Hh);
+          }
+          cx.restore();
+          /* outer coloured bloom */
+          cx.save(); cx.globalCompositeOperation = 'destination-over';
+          cx.shadowColor = pr > .002 ? prismC(t * .00012 + .5, Math.min(1, pr)) : 'rgba(236,240,246,' + Math.min(1, .6 * gl) + ')';
+          cx.shadowBlur = W * .09 * (0.5 + halo); cx.globalAlpha = Math.min(1, halo); cx.drawImage(tc, dx, dy); cx.drawImage(tc, dx, dy);
+          cx.restore();
+        }
+        /* letters */
+        cx.save(); cx.shadowColor = 'rgba(0,0,0,.85)'; cx.shadowBlur = W * .012; cx.shadowOffsetY = W * .004;
+        cx.drawImage(tc, dx, dy); cx.restore();
+        if (gl > .001 || pr > .001) {
+          cx.save(); cx.globalCompositeOperation = 'source-atop';
+          if (pr > .002) {
+            var g2 = cx.createLinearGradient(0, 0, W, Hh), p2 = t * .00015 + .1;
+            g2.addColorStop(0, prismC(p2, 1)); g2.addColorStop(.35, prismC(p2 + .25, 1)); g2.addColorStop(.7, prismC(p2 + .5, 1)); g2.addColorStop(1, prismC(p2 + .75, 1));
+            cx.globalAlpha = Math.min(.95, Math.max(gl * .6, pr)); cx.fillStyle = g2;
+          } else { cx.globalAlpha = gl * .75; cx.fillStyle = '#fff'; }
+          cx.fillRect(0, 0, W, Hh); cx.restore();
+        }
+        return gl > 0.001 || pr > 0.001;
+      }
+      function loop() { rafL = 0; var more = draw(true); if (more || !ready) rafL = requestAnimationFrame(loop); }
+      function kick() { if (!rafL) rafL = requestAnimationFrame(loop); }
+      hero.addEventListener('pointerdown', kick, { passive: true });
+      hero.addEventListener('pointerup', kick, { passive: true });
+      addEventListener('scroll', function () { if (!ready) kick(); }, { passive: true });
+      var tries = 0, poll = setInterval(function () { kick(); if (ready || ++tries > 60) clearInterval(poll); }, 120);
+      addEventListener('resize', function () { setTimeout(function () { if (prep()) { size(); draw(true); } }, 260); }, { passive: true });
+      if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { setTimeout(function () { if (prep()) { size(); draw(true); } kick(); }, 60); });
+    })();
+
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { eng.request(); });
   }
 
