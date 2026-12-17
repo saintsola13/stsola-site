@@ -105,3 +105,9 @@ ff2ecf7bb0b12c4f3b95097a93460db3efe4503e3db9c263a4c26af899b70a87  assets/rebirth
 ad1cad6e20362226743bda4d33e407b48430311a1dbd771bd8119f9798461901  assets/rebirth.css
 ```
 - Limitation: performance measured only in headless Chrome with SwiftShader (software GL) under heavy box load from other jobs; real iPhone GPU numbers remain UNVERIFIED.
+
+## rb6 hotfix (2026-12-17 12:04 AM ET): REANIV_SOUND v1.3.0
+- ROOT 11:53 PM ET: keep the floaty noise that changes with taps, remove the little bells. rb5 (v1.2.0) removed every tap/burst voice and left only the quiet pad (gain 0.05, lowpass 900 Hz, lowest voice 65 Hz), which is nearly inaudible on iPhone speakers. ROOT 12:03 AM ET: "It's not playing the cool music sounds now".
+- v1.3.0: pad moved to midrange (voices ~262-494 Hz), pad level 0.12, lowpass 1800 Hz; new slow-attack (0.45-0.9 s) lush chord swell on tap, wordmark burst, open, arrive, and sound-on. No bells, chimes, plucks or shimmer. iOS unlock: silent 1-sample buffer + resume() inside the gesture; resume on pointerdown/touchend/keydown if suspended while on. Video-audio ducking unchanged.
+- Unchanged: no network, no eval/WASM/worklet, CSP unchanged. Bell/shimmer functions remain in the file but are never called.
+3ee680482233c4afc9f926d65de6a618e00d62692529e88da322d3495972bc50  assets/reaniv-core/reaniv-sound.js

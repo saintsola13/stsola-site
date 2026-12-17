@@ -1,7 +1,7 @@
-/*! REANIV_SOUND v1.2.0 | REANIV_CORE audio layer | pure Web Audio synthesis: no audio files, no network, no AudioWorklet, no WASM */
+/*! REANIV_SOUND v1.3.0 | REANIV_CORE audio layer | pure Web Audio synthesis: no audio files, no network, no AudioWorklet, no WASM */
 (function (global) {
   'use strict';
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var KEY = 'rv:sound';
   var d = global.document;
 
@@ -159,18 +159,18 @@
     function buildPad() {
       var ctx = S.ctx, col = colorOf(page);
       g.pad = ctx.createGain(); g.pad.gain.value = 0.0001;
-      g.padLp = ctx.createBiquadFilter(); g.padLp.type = 'lowpass'; g.padLp.frequency.value = 900; g.padLp.Q.value = 0.6;
+      g.padLp = ctx.createBiquadFilter(); g.padLp.type = 'lowpass'; g.padLp.frequency.value = 1800; g.padLp.Q.value = 0.6;
       g.pad.connect(g.padLp); g.padLp.connect(g.bus);
       g.padOsc = [];
       for (var i = 0; i < 4; i++) {
-        var f = mtof(deg(col[i], i === 0 ? -1 : 0));
+        var f = mtof(deg(col[i], 1)); /* v1.3: all pad voices in 260-500 Hz midrange so iPhone speakers reproduce them */
         [-6, 6].forEach(function (dt) {
           var o = ctx.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = dt;
           var og = ctx.createGain(); og.gain.value = i === 0 ? 0.5 : 0.32;
           o.connect(og); og.connect(g.pad); o.start(); g.padOsc.push({ o: o, f: f, i: i });
         });
       }
-      g.lfo = ctx.createOscillator(); g.lfo.frequency.value = 0.035; g.lfoG = ctx.createGain(); g.lfoG.gain.value = 380;
+      g.lfo = ctx.createOscillator(); g.lfo.frequency.value = 0.035; g.lfoG = ctx.createGain(); g.lfoG.gain.value = 600;
       g.lfo.connect(g.lfoG); g.lfoG.connect(g.padLp.frequency); g.lfo.start();
       g.lfo2 = ctx.createOscillator(); g.lfo2.frequency.value = 0.021; g.lfo2G = ctx.createGain(); g.lfo2G.gain.value = 0.25;
       g.padBreath = ctx.createGain(); g.padBreath.gain.value = 1;
@@ -178,35 +178,78 @@
       g.pad.disconnect(); g.pad.connect(g.padBreath); g.padBreath.connect(g.padLp);
       g.lfo2.connect(g.lfo2G); g.lfo2G.connect(g.padBreath.gain); g.lfo2.start();
     }
-    /* v1.2 (ROOT 11:53 ET): no bells / chimes / note hits. Taps only reshape the floaty ambient pad:
-       its voices glide (portamento) to a new consonant voicing chosen by tap position, and the filter opens
-       briefly then settles, so the noise smoothly changes with every tap. */
+    /* v1.3 (ROOT 12:03 AM ET "It's not playing the cool music sounds now"):
+       v1.2 removed every tap/burst voice and left only the quiet pad (gain 0.05, lowpass 900 Hz, voices down to 65 Hz),
+       which is close to inaudible on iPhone speakers and barely changed on tap. Now: audible midrange pad + a slow-attack,
+       long-release lush chord swell on every tap / wordmark burst. Still ZERO bells, chimes, plucks or clicks. */
+    var PAD_LEVEL = 0.12;
     var VOICINGS = [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 0, 1], [0, -1, 0, 1], [0, 1, 1, 0], [0, 0, 2, 1], [0, 1, 0, 0]];
-    function padEvolve(x, y, strength) {
-      if (!S.ctx || !g.padOsc) return;
-      var ctx = S.ctx, t = ctx.currentTime, col = colorOf(page);
+    function pickVoicing(x, y) {
       var nx = x == null ? 0.5 : Math.max(0, Math.min(0.999, x / Math.max(1, global.innerWidth)));
       var ny = y == null ? 0.5 : Math.max(0, Math.min(0.999, y / Math.max(1, global.innerHeight)));
       S.tapCount = (S.tapCount || 0) + 1;
-      var v = VOICINGS[(Math.floor(nx * 4) + Math.floor(ny * 3) + S.tapCount) % VOICINGS.length];
-      var shift = ny < 0.34 ? 12 : ny > 0.72 ? -12 : 0; /* top of screen lifts the pad an octave, bottom lowers it */
+      return { v: VOICINGS[(Math.floor(nx * 4) + Math.floor(ny * 3) + S.tapCount) % VOICINGS.length], ny: ny };
+    }
+    function padEvolve(x, y, strength) {
+      if (!S.ctx || !g.padOsc) return null;
+      var ctx = S.ctx, t = ctx.currentTime, col = colorOf(page);
+      var pv = pickVoicing(x, y), v = pv.v;
+      var shift = pv.ny < 0.34 ? 12 : 0; /* top of screen lifts the pad an octave; never drop below the midrange */
       g.padOsc.forEach(function (vo) {
-        var m = deg(col[vo.i] + v[vo.i], vo.i === 0 ? -1 : 0) + (vo.i === 0 ? 0 : shift);
-        vo.o.frequency.setTargetAtTime(mtof(m), t, 0.9); /* slow glide = floaty, never a struck note */
+        var m = deg(col[vo.i] + v[vo.i], 1) + shift;
+        vo.o.frequency.setTargetAtTime(mtof(m), t, 0.7); /* slow glide = floaty, never a struck note */
       });
       var k = strength == null ? 1 : strength;
       g.padLp.frequency.cancelScheduledValues(t);
-      g.padLp.frequency.setTargetAtTime(900 + 1500 * k, t, 0.35);
-      g.padLp.frequency.setTargetAtTime(900 + 250 * (S.tapCount % 3), t + 1.4, 1.6);
+      g.padLp.frequency.setTargetAtTime(1800 + 1600 * k, t, 0.4);
+      g.padLp.frequency.setTargetAtTime(1800 + 300 * (S.tapCount % 3), t + 1.6, 1.8);
       g.pad.gain.cancelScheduledValues(t);
-      var base = S.padOn ? 0.05 : 0.0001;
-      g.pad.gain.setTargetAtTime(Math.min(0.085, base + 0.03 * k), t, 0.45);
-      g.pad.gain.setTargetAtTime(base, t + 1.8, 1.4);
+      var base = S.padOn ? PAD_LEVEL : 0.0001;
+      g.pad.gain.setTargetAtTime(Math.min(0.2, base + 0.05 * k), t, 0.5);
+      g.pad.gain.setTargetAtTime(base, t + 2.0, 1.6);
+      return v;
+    }
+
+    /* lush chord swell: 4 chord tones, each 2 detuned oscillators (sine + soft triangle), slow attack, long release,
+       gentle lowpass sweep opening then closing. Midrange 260-1050 Hz. Attack >= 0.35 s so nothing sounds struck. */
+    function chordSwell(x, y, o) {
+      var ctx = S.ctx; if (!ctx || !S.on) return;
+      o = o || {};
+      var t0 = ctx.currentTime, col = colorOf(o.region || page);
+      var ny = y == null ? 0.5 : Math.max(0, Math.min(0.999, y / Math.max(1, global.innerHeight)));
+      var v = o.voicing || [0, 0, 0, 0];
+      var up = ny < 0.34 ? 12 : 0;
+      var amp = o.amp == null ? 0.085 : o.amp, atk = o.attack == null ? 0.5 : o.attack, rel = o.release == null ? 4.2 : o.release;
+      var p = pan(x);
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
+      lp.frequency.setValueAtTime(700, t0); lp.frequency.exponentialRampToValueAtTime(2600 + 800 * (o.bright || 0), t0 + atk + 0.9);
+      lp.frequency.exponentialRampToValueAtTime(900, t0 + atk + rel);
+      lp.connect(p);
+      var nodes = [lp, p], end = t0;
+      for (var i = 0; i < 4; i++) {
+        var m = deg(col[i] + v[i], 1) + (i === 3 ? up : 0);
+        if (o.lift && i >= 2) m += 12 * (o.lift > 1 && i === 3 ? 1 : 0);
+        var f = mtof(m);
+        var st = t0 + i * (o.spread == null ? 0.07 : o.spread); /* slight roll through the chord = flowing, not a hit */
+        var env = ctx.createGain(); env.gain.setValueAtTime(0.0001, st);
+        env.gain.exponentialRampToValueAtTime(amp * (i === 0 ? 1 : 0.8), st + atk + i * 0.08);
+        env.gain.setTargetAtTime(0.0001, st + atk + i * 0.08 + 0.3, rel / 3.2);
+        env.connect(lp); nodes.push(env);
+        [['sine', 0, 1], ['triangle', 7, 0.35]].forEach(function (spec) {
+          var osc = ctx.createOscillator(); osc.type = spec[0]; osc.frequency.value = f; osc.detune.value = spec[1] - 3.5;
+          var og = ctx.createGain(); og.gain.value = spec[2];
+          osc.connect(og); og.connect(env);
+          osc.start(st); osc.stop(st + atk + rel + 1.2);
+          nodes.push(osc, og);
+        });
+        end = Math.max(end, st + atk + rel + 1.2);
+      }
+      voiceDone(nodes, end); S.started++; S.swells = (S.swells || 0) + 1;
     }
 
     function padFade(on) {
       if (!S.ctx || S.padOn === on) return; S.padOn = on;
-      var t = S.ctx.currentTime; g.pad.gain.cancelScheduledValues(t); g.pad.gain.setTargetAtTime(on ? 0.05 : 0.0001, t, on ? 2.2 : 3.0);
+      var t = S.ctx.currentTime; g.pad.gain.cancelScheduledValues(t); g.pad.gain.setTargetAtTime(on ? PAD_LEVEL : 0.0001, t, on ? 1.4 : 3.0);
     }
 
     function duck(on) {
@@ -221,51 +264,76 @@
     function onEngine(ev) {
       if (ev.type === 'videoaudio') { duck(!!ev.active); return; }
       if (!S.on || !S.ctx || S.hidden) return;
+      if (S.ctx.state !== 'running') { try { S.ctx.resume().catch(function () {}); } catch (e) {} }
       var now = Date.now();
       switch (ev.type) {
-        case 'down':
+        case 'down': {
           active();
-          if (now - S.lastTap < 70) break;
+          if (now - S.lastTap < 90) break;
           S.lastTap = now;
-          padEvolve(ev.x, ev.y, 0.8);
+          var v1 = padEvolve(ev.x, ev.y, 0.8);
+          chordSwell(ev.x, ev.y, { voicing: v1, region: ev.region, amp: 0.08, attack: 0.45, release: 3.8 });
           break;
+        }
         case 'drag':
           active();
-          if (now - S.lastDrag > 220) { S.lastDrag = now; padEvolve(ev.x, ev.y, 0.45); }
+          if (now - S.lastDrag > 260) { S.lastDrag = now; padEvolve(ev.x, ev.y, 0.45); }
           break;
         case 'up':
           break;
         case 'hover':
         case 'scroll':
-          break; /* v1.2: no shimmer / hover sounds */
+          break; /* no shimmer / hover sounds */
         case 'pulse':
           if (ev.kind === 'open') break;
           active();
-          if (ev.kind === 'burst' || ev.kind === 'transform') padEvolve(ev.x, ev.y, 1.3); /* wordmark burst: deeper, longer floaty swell of the pad */
+          if (ev.kind === 'burst' || ev.kind === 'transform') {
+            /* wordmark burst: big, slow, spacious chord swell that rises through the chord, plus pad morph */
+            var vb = padEvolve(ev.x, ev.y, 1.3);
+            chordSwell(ev.x, ev.y, { voicing: vb, amp: 0.1, attack: 0.75, release: 6.0, spread: 0.16, bright: 1, lift: 1 });
+          }
           break;
-        case 'open':
+        case 'open': {
           active();
-          padEvolve(null, null, 0.9);
+          var v2 = padEvolve(null, null, 0.9);
+          chordSwell(null, null, { voicing: v2, region: ev.id, amp: 0.075, attack: 0.5, release: 3.6 });
           break;
-        case 'arrive':
+        }
+        case 'arrive': {
           active();
-          padEvolve(null, null, 0.6);
+          var v3 = padEvolve(null, null, 0.6);
+          chordSwell(null, null, { voicing: v3, amp: 0.06, attack: 0.8, release: 4.5, spread: 0.14 });
           break;
+        }
       }
     }
 
     /* ---- on / off ---- */
+    /* iOS Safari: playing a 1-sample silent buffer inside the user gesture reliably unlocks the audio session */
+    function unlockIOS() {
+      try {
+        var ctx = S.ctx; if (!ctx) return;
+        var b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0);
+      } catch (e) {}
+    }
+    function resumeIfNeeded() { if (S.on && S.ctx && !d.hidden && S.ctx.state !== 'running') { unlockIOS(); try { S.ctx.resume().catch(function () {}); } catch (e) {} } }
+    global.addEventListener('pointerdown', resumeIfNeeded, { passive: true, capture: true });
+    global.addEventListener('touchend', resumeIfNeeded, { passive: true, capture: true });
+    global.addEventListener('keydown', resumeIfNeeded, { passive: true, capture: true });
+
     function fadeMaster(v, tc) { var t = S.ctx.currentTime; g.master.gain.cancelScheduledValues(t); g.master.gain.setTargetAtTime(v, t, tc || 0.4); }
     function enable(persist) {
       if (!S.supported) return Promise.resolve(false);
       if (!S.ctx) { try { build(); } catch (e) { S.supported = false; return Promise.resolve(false); } }
+      unlockIOS();
       var p = S.ctx.state !== 'running' ? S.ctx.resume() : Promise.resolve();
       return Promise.resolve(p).catch(function () {}).then(function () {
         S.on = true; fadeMaster(0.8, 0.6); active();
         if (persist !== false) { try { localStorage.setItem(KEY, 'on'); } catch (e) {} }
         d.documentElement.classList.add('rv-sound-on');
         var nv = d.getElementById('null-video'); if (nv) duck(!nv.muted && !nv.paused && nv.volume > 0);
-        /* v1.2: no welcome chime; the ambient pad fades in on its own */
+        /* welcome: one soft slow chord swell (no chime) so turning sound on is audibly confirmed */
+        chordSwell(null, null, { amp: 0.075, attack: 0.9, release: 4.5, spread: 0.16 });
         return true;
       });
     }
@@ -295,7 +363,7 @@
       version: VERSION, enable: enable, disable: disable, toggle: function () { return S.on ? (disable(), Promise.resolve(false)) : enable(); },
       remembered: remembered, get on() { return S.on; }, get supported() { return S.supported; },
       handle: onEngine, bell: bell, shimmer: shimmer, duck: duck,
-      report: function () { return { version: VERSION, supported: S.supported, on: S.on, state: S.ctx ? S.ctx.state : 'none', voices: S.voices, started: S.started, pad: S.padOn, ducked: S.ducked, reducedMotion: S.reduced, page: page, worklet: false }; }
+      report: function () { return { version: VERSION, supported: S.supported, on: S.on, state: S.ctx ? S.ctx.state : 'none', voices: S.voices, started: S.started, swells: S.swells || 0, padLevel: PAD_LEVEL, pad: S.padOn, ducked: S.ducked, reducedMotion: S.reduced, page: page, worklet: false }; }
     };
   }
 
