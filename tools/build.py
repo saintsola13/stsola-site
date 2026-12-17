@@ -4,7 +4,7 @@ Writes index.html, lab.html, null-society.html, connections.html, support.html. 
 import json, html, os, re
 from urllib.parse import urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = 'rb7'
+V = 'rb8'
 inv = json.load(open(os.path.join(ROOT, 'tools', 'inventory.json')))
 e = lambda s: html.escape(s or '', quote=True)
 

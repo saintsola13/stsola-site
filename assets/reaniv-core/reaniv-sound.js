@@ -10,7 +10,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var KEY = 'rv:sound';
   var d = global.document;
   var EPS = 0.0001; /* floor for gains: silence in practice, but never a literal 0 in a ramp */
@@ -145,7 +145,7 @@
     }
 
     /* ---------- ambient pad: 4 chord tones x 3 slightly detuned osc (sine / triangle / sine), slow drift ---------- */
-    var PAD_LEVEL = 0.085;
+    var PAD_LEVEL = 0.05; /* rb8: subtle breathing floor -> headroom for touch blooms */
     function buildPad() {
       var ctx = S.ctx, col = colorOf(page);
       g.pad = ctx.createGain(); g.pad.gain.value = EPS;
@@ -199,7 +199,7 @@
       if (g.brPan) { g.brLfo3 = ctx.createOscillator(); g.brLfo3.frequency.value = 0.019; g.brLfo3G = ctx.createGain(); g.brLfo3G.gain.value = 0.6; g.brLfo3.connect(g.brLfo3G); g.brLfo3G.connect(g.brPan.pan); g.brLfo3.start(); }
       g.brSrc.start();
     }
-    var BREATH_LEVEL = 0.05;
+    var BREATH_LEVEL = 0.028;
     function breathSwell(k, attack, release) {
       if (!g.brGain) return;
       var t = S.ctx.currentTime, p = g.brGain.gain, base = S.padOn ? BREATH_LEVEL : BREATH_LEVEL * 0.5;
@@ -322,6 +322,90 @@
     function active() { S.lastActive = Date.now(); if (S.on) padFade(true); }
     var idleTimer = setInterval(function () { if (S.on && S.padOn && Date.now() - S.lastActive > 12000) padFade(false); }, 1500);
 
+    /* ================= rb8 (ROOT 8:28 AM ET): instant, unmistakable, fluid touch response =================
+       Touch voice: warm sine + triangle (+ soft octave sine), resonant lowpass. Fast smooth raised-cosine attack
+       (55 ms tap / 60 ms burst) so it is heard immediately, no click, no bell/FM overtones. Pitch follows touch X
+       continuously across C Lydian; Y sets brightness (deep low-mid at the bottom, airy high-mid at the top).
+       While held / dragged, pitch, filter and pan glide with the finger (setTargetAtTime 30 ms, no zipper noise).
+       On release it glides out over ~1.6-2.4 s. */
+    var TV = null;
+    function lydianHz(x) {
+      var nx = x == null ? 0.5 : clamp(x / Math.max(1, global.innerWidth), 0, 1);
+      var pos = nx * 14; /* two octaves of C Lydian, left -> right = low -> high */
+      var i = Math.floor(pos), fr = pos - i;
+      var m0 = deg(i, 1), m1 = deg(i + 1, 1);
+      return mtof(m0 + (m1 - m0) * fr);
+    }
+    function brightHz(y, boost) {
+      var ny = y == null ? 0.5 : clamp(y / Math.max(1, global.innerHeight), 0, 1);
+      return (650 + Math.pow(1 - ny, 1.4) * 3600) * (boost || 1); /* bottom ~650 Hz, top ~4250 Hz */
+    }
+    function touchVoiceStart() {
+      var ctx = S.ctx;
+      if (TV) return TV;
+      var t = ctx.currentTime;
+      var o1 = ctx.createOscillator(); o1.type = 'sine';
+      var o2 = ctx.createOscillator(); o2.type = 'triangle';
+      var o3 = ctx.createOscillator(); o3.type = 'sine';
+      var g1 = ctx.createGain(); g1.gain.value = 1;
+      var g2 = ctx.createGain(); g2.gain.value = 0.38;
+      var g3 = ctx.createGain(); g3.gain.value = 0.16;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.2;
+      var env = ctx.createGain(); env.gain.value = 0;
+      var pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      o1.connect(g1); o2.connect(g2); o3.connect(g3);
+      g1.connect(lp); g2.connect(lp); g3.connect(lp); lp.connect(env);
+      if (pn) { env.connect(pn); pn.connect(g.bus); } else env.connect(g.bus);
+      o1.start(t); o2.start(t); o3.start(t);
+      TV = { o1: o1, o2: o2, o3: o3, lp: lp, env: env, pan: pn, nodes: [o1, o2, o3, g1, g2, g3, lp, env, pn].filter(Boolean), held: false, f: 0, timer: 0 };
+      S.touchVoices = (S.touchVoices || 0) + 1;
+      return TV;
+    }
+    function touchSet(x, y, tc, boost) {
+      var v = TV; if (!v) return; var t = S.ctx.currentTime;
+      var f = lydianHz(x);
+      v.f = f;
+      v.o1.frequency.setTargetAtTime(f, t, tc);
+      v.o2.frequency.setTargetAtTime(f * 1.5, t, tc); /* fifth above: open, consonant */
+      v.o3.frequency.setTargetAtTime(f * 2, t, tc);
+      v.lp.frequency.setTargetAtTime(brightHz(y, boost), t, tc);
+      if (v.pan && v.pan.pan && x != null) v.pan.pan.setTargetAtTime(clamp((x / Math.max(1, global.innerWidth)) * 1.4 - 0.7, -0.8, 0.8), t, tc);
+    }
+    function touchBloom(x, y, peak, attack, release, boost) {
+      var ctx = S.ctx; if (!ctx || !S.on) return;
+      var v = touchVoiceStart(), t = ctx.currentTime;
+      clearTimeout(v.timer);
+      if (!v.f) { /* first note: set pitch instantly (before it is audible) */
+        var f = lydianHz(x); v.f = f;
+        v.o1.frequency.setValueAtTime(f, t); v.o2.frequency.setValueAtTime(f * 1.5, t); v.o3.frequency.setValueAtTime(f * 2, t);
+        v.lp.frequency.setValueAtTime(brightHz(y, boost), t);
+      } else touchSet(x, y, 0.03, boost);
+      var p = v.env.gain, cur = Math.max(0, p.value);
+      p.cancelScheduledValues(t); p.setValueAtTime(cur, t);
+      var n = 32, curve = new Float32Array(n);
+      for (var i = 0; i < n; i++) curve[i] = cur + (peak - cur) * (0.5 - 0.5 * Math.cos(Math.PI * i / (n - 1)));
+      p.setValueCurveAtTime(curve, t, attack);
+      v.peak = peak; v.release = release; v.held = true;
+      S.blooms = (S.blooms || 0) + 1;
+    }
+    function touchMoveTo(x, y, speed) {
+      var v = TV; if (!v || !v.held) return;
+      touchSet(x, y, 0.03);
+      var t = S.ctx.currentTime;
+      /* faster finger = slightly more open, louder: liquid motion */
+      var k = clamp((speed || 0) * 0.5, 0, 0.6);
+      v.lp.frequency.setTargetAtTime(brightHz(y, 1 + k), t, 0.035);
+    }
+    function touchRelease(release) {
+      var v = TV; if (!v) return;
+      v.held = false; TV = null;
+      var t = S.ctx.currentTime, p = v.env.gain, rel = release || v.release || 2.0;
+      try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); } catch (e) {}
+      p.setTargetAtTime(0, t, rel / 3.5);
+      clearTimeout(v.timer);
+      v.timer = setTimeout(function () { v.nodes.forEach(function (n) { try { n.disconnect(); } catch (e) {} }); try { v.o1.stop(); v.o2.stop(); v.o3.stop(); } catch (e) {} }, rel * 1000 + 600);
+    }
+
     /* ---------- engine events ---------- */
     function onEngine(ev) {
       if (!ev) return;
@@ -332,19 +416,22 @@
       switch (ev.type) {
         case 'down': {
           active();
-          if (now - S.lastTap < 110) break;
+          if (now - S.lastTap < 40) break;
           S.lastTap = now;
           S.energy = Math.min(1, S.energy * 0.8 + 0.25);
           var v1 = padEvolve(ev.x, ev.y, 0.8 + 0.3 * S.energy);
-          chordSwell(ev.x, ev.y, { voicing: v1, region: ev.region, amp: 0.095 + 0.02 * S.energy, attack: 0.55, release: 4.6 });
-          breathSwell(0.7, 0.9, 4.0);
+          /* rb8: instant fluid bloom (55 ms rise), held while the finger is down */
+          touchBloom(ev.x, ev.y, 0.34, 0.045, 1.9);
+          chordSwell(ev.x, ev.y, { voicing: v1, region: ev.region, amp: 0.05, attack: 0.45, release: 3.6 });
           break;
         }
         case 'drag':
           active();
-          if (now - S.lastDrag > 320) { S.lastDrag = now; padEvolve(ev.x, ev.y, 0.45); breathSwell(0.35, 1.2, 3.0); }
+          touchMoveTo(ev.x, ev.y, ev.speed);
+          if (now - S.lastDrag > 320) { S.lastDrag = now; padEvolve(ev.x, ev.y, 0.45); }
           break;
         case 'up':
+          if (TV && TV.held && !S.burstHold) touchRelease(TV.release);
           break;
         case 'hover':
         case 'scroll':
@@ -353,23 +440,31 @@
           if (ev.kind === 'open') break;
           active();
           if (ev.kind === 'burst' || ev.kind === 'transform') {
-            /* "St Sola" plasma burst: bigger, wider, slower swell that blooms outward through the chord, no hard attack */
+            /* "St Sola" plasma burst: instant (60 ms) deeper, wider whoosh-chord bloom + airy breath that tracks the eruption */
             var vb = padEvolve(ev.x, ev.y, 1.4);
-            chordSwell(ev.x, ev.y, { voicing: vb, amp: 0.11, attack: 0.95, release: 7.0, spread: 0.22, bright: 1, notes: 5, width: 0.9 });
-            breathSwell(1.6, 1.3, 6.0);
+            touchRelease(0.25); /* fade the tap bloom from touchstart, if still ringing */
+            touchBloom(ev.x, ev.y, 0.42, 0.06, 2.6, 1.15);
+            var bv = TV;
+            if (bv) { bv.held = false; TV = null; setTimeout(function () { /* let it bloom, then glide out over ~2.6 s */
+              var t = S.ctx.currentTime, p = bv.env.gain;
+              try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); } catch (e) {}
+              p.setTargetAtTime(0, t, 2.6 / 3.5);
+              setTimeout(function () { bv.nodes.forEach(function (n) { try { n.disconnect(); } catch (e) {} }); try { bv.o1.stop(); bv.o2.stop(); bv.o3.stop(); } catch (e) {} }, 3400);
+            }, 420); }
+            chordSwell(ev.x, ev.y, { voicing: vb, amp: 0.07, attack: 0.5, release: 6.0, spread: 0.2, bright: 1, notes: 5, width: 0.9 });
+            breathSwell(1.8, 0.25, 5.0);
           }
           break;
         case 'open': {
           active();
           var v2 = padEvolve(null, null, 0.9);
-          chordSwell(null, null, { voicing: v2, region: ev.id, amp: 0.085, attack: 0.65, release: 4.4 });
-          breathSwell(0.6, 0.9, 3.5);
+          chordSwell(null, null, { voicing: v2, region: ev.id, amp: 0.07, attack: 0.5, release: 4.0 });
           break;
         }
         case 'arrive': {
           active();
           var v3 = padEvolve(null, null, 0.6);
-          chordSwell(null, null, { voicing: v3, amp: 0.075, attack: 0.9, release: 5.0, spread: 0.18 });
+          chordSwell(null, null, { voicing: v3, amp: 0.06, attack: 0.7, release: 4.5, spread: 0.18 });
           break;
         }
       }

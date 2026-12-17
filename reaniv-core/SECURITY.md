@@ -118,3 +118,8 @@ ad1cad6e20362226743bda4d33e407b48430311a1dbd771bd8119f9798461901  assets/rebirth
 - CSP: the silent unlock <audio> source is a blob: URL built in JS from raw WAV bytes (new Blob + URL.createObjectURL), not a data: URI, because media-src is 'self' blob:. _headers / CSP unchanged.
 - Static scan: 0 eval, new Function, WebAssembly, fetch, XMLHttpRequest, sendBeacon, Worker. API unchanged: REANIV_SOUND.{VERSION, create, mount, COLORS}, unlock(), rv:sound, rv-sound-on, videoaudio ducking.
 - SHA-256: 594460373e65fc5d19344b023b1cb727a7001f3470fe01c4dbb1bac85671c076  assets/reaniv-core/reaniv-sound.js
+
+## rb8 (2026-12-17 08:29 AM ET): REANIV_SOUND v1.5.0, instant touch reactivity (ROOT 8:28 AM ET)
+- Diff 588af8ac..265526cc: engine reaniv-core.js unchanged, so touchstart/touchmove/touchend still emit down/drag/up. rebirth.js only lost the removed "Touch the name" button handler. In 588af8ac each touch fired an immediate bell (35 ms attack) and drags drove a sustained swell that followed the finger. rb5-rb7 removed those and answered taps with slow 0.45-0.95 s swells over a louder pad, so touches were not felt.
+- v1.5.0: idle pad 0.05, breath 0.028. New touch voice (sine + triangle + soft octave sine, resonant lowpass): 45 ms raised-cosine bloom on every touchstart, held while the finger is down; drag glides pitch (continuous C Lydian by X), filter brightness (by Y) and pan with 30-35 ms setTargetAtTime; release glides out ~1.9 s. Wordmark burst: 60 ms deeper/wider bloom plus breath. MEDIA iOS unlock (playback session, silent blob: <audio playsinline>, gesture unlock) unchanged. No bells, chimes, FM, chirps or clicks.
+- SHA-256: dfea607fb5f8af231b0eca45ce03036c8f23b684ef8cf7f120175aa03cfae5ee  assets/reaniv-core/reaniv-sound.js
