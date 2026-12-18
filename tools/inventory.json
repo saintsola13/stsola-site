@@ -308,7 +308,8 @@
       "n": "Instagram",
       "h": "@s.t.sola",
       "u": "https://instagram.com/s.t.sola",
-      "old": "Links menu / Socials"
+      "old": "Links menu / Socials",
+      "thumb": "instagram"
      },
      {
       "n": "YouTube",
@@ -390,7 +391,8 @@
       "d": "Collabs, questions, or Code for Sale inquiries. Or DM on any of the socials above.",
       "u": "mailto:info@stsola.us",
       "internal": true,
-      "old": "Links menu / Contact + footer"
+      "old": "Links menu / Contact + footer",
+      "thumb": "email"
      },
      {
       "n": "Hire St Sola",

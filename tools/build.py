@@ -4,7 +4,7 @@ Writes index.html, lab.html, null-society.html, connections.html, support.html. 
 import json, html, os, re
 from urllib.parse import urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-V = 'rb10'
+V = 'rb11'
 inv = json.load(open(os.path.join(ROOT, 'tools', 'inventory.json')))
 e = lambda s: html.escape(s or '', quote=True)
 
@@ -188,15 +188,15 @@ sup += '''<main id="main" class="gate-panel" data-rv-panel>
 <p class="gate-lede">Tip Jar. Show love. SOL, ETH, Cash App or card.</p>
 <section class="cat" aria-labelledby="h-tip"><h2 class="cat-t" id="h-tip">Tip Jar</h2>
 <ul class="items">
-<li class="it it-pay" data-rv-tile><div class="it-a"><span class="it-mono" aria-hidden="true">SOL</span><span class="it-body"><span class="it-n">Tip SOL</span><span class="it-role">SOL address</span><code class="addr" id="addr-sol">3Cj7KhrmVg1tRBHyLhwGAW8Cr4xyosFzxPDhVDk98XVL</code></span><span class="it-go"><button class="btn" type="button" data-copy="addr-sol" aria-label="Copy SOL address">Copy</button></span></div></li>
-<li class="it it-pay" data-rv-tile><div class="it-a"><span class="it-mono" aria-hidden="true">ETH</span><span class="it-body"><span class="it-n">Tip ETH</span><span class="it-role">ETH address</span><code class="addr" id="addr-eth">0x90677f29D8026E60E03A1597FE228F15fCc79D69</code></span><span class="it-go"><button class="btn" type="button" data-copy="addr-eth" aria-label="Copy ETH address">Copy</button></span></div></li>
-<li class="it" data-rv-tile><a class="it-a" href="https://cash.app/$SaintSola" target="_blank" rel="noopener" aria-label="Cash App $SaintSola (opens in a new tab)"><span class="it-mono" aria-hidden="true">$</span><span class="it-body"><span class="it-n">Cash App</span><span class="it-h">$SaintSola</span></span><span class="it-go"><span class="it-host">cash.app/$SaintSola</span><span class="it-arrow" aria-hidden="true">↗</span></span></a></li>
-<li class="it" data-rv-tile><a class="it-a" href="https://buy.stripe.com/9B628k85aaaBcQ725Y2cg03" target="_blank" rel="noopener" aria-label="Pay with card through Stripe (opens in a new tab)"><span class="it-mono" aria-hidden="true">CA</span><span class="it-body"><span class="it-n">Card</span><span class="it-h">Pay with card (Stripe)</span></span><span class="it-go"><span class="it-host">buy.stripe.com</span><span class="it-arrow" aria-hidden="true">↗</span></span></a></li>
+<li class="it it-pay" data-rv-tile><div class="it-a"><span class="it-thumb" aria-hidden="true"><img class="it-img" data-thumb="sol" width="224" height="224" alt="" decoding="async" loading="lazy"></span><span class="it-body"><span class="it-n">Tip SOL</span><span class="it-role">SOL address</span><code class="addr" id="addr-sol">3Cj7KhrmVg1tRBHyLhwGAW8Cr4xyosFzxPDhVDk98XVL</code></span><span class="it-go"><button class="btn" type="button" data-copy="addr-sol" aria-label="Copy SOL address">Copy</button></span></div></li>
+<li class="it it-pay" data-rv-tile><div class="it-a"><span class="it-thumb" aria-hidden="true"><img class="it-img" data-thumb="eth" width="224" height="224" alt="" decoding="async" loading="lazy"></span><span class="it-body"><span class="it-n">Tip ETH</span><span class="it-role">ETH address</span><code class="addr" id="addr-eth">0x90677f29D8026E60E03A1597FE228F15fCc79D69</code></span><span class="it-go"><button class="btn" type="button" data-copy="addr-eth" aria-label="Copy ETH address">Copy</button></span></div></li>
+<li class="it" data-rv-tile><a class="it-a" href="https://cash.app/$SaintSola" target="_blank" rel="noopener" aria-label="Cash App $SaintSola (opens in a new tab)"><span class="it-thumb" aria-hidden="true"><img class="it-img" data-thumb="cashapp" width="224" height="224" alt="" decoding="async" loading="lazy"></span><span class="it-body"><span class="it-n">Cash App</span><span class="it-h">$SaintSola</span></span><span class="it-go"><span class="it-host">cash.app/$SaintSola</span><span class="it-arrow" aria-hidden="true">↗</span></span></a></li>
+<li class="it" data-rv-tile><a class="it-a" href="https://buy.stripe.com/9B628k85aaaBcQ725Y2cg03" target="_blank" rel="noopener" aria-label="Pay with card through Stripe (opens in a new tab)"><span class="it-thumb" aria-hidden="true"><img class="it-img" data-thumb="card" width="224" height="224" alt="" decoding="async" loading="lazy"></span><span class="it-body"><span class="it-n">Card</span><span class="it-h">Pay with card (Stripe)</span></span><span class="it-go"><span class="it-host">buy.stripe.com</span><span class="it-arrow" aria-hidden="true">↗</span></span></a></li>
 </ul>
 <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
 </section>
 <section class="cat" aria-labelledby="h-proj"><h2 class="cat-t" id="h-proj">Paying for a project?</h2>
-<ul class="items"><li class="it" data-rv-tile><a class="it-a" href="/services#svc-pay-title"><span class="it-mono" aria-hidden="true">PAY</span><span class="it-body"><span class="it-n">Project payments</span><span class="it-d">Only pay once we've agreed on scope and price. Card or crypto on the services page.</span></span><span class="it-go"><span class="it-host">stsola.com/services</span><span class="it-arrow" aria-hidden="true">→</span></span></a></li></ul>
+<ul class="items"><li class="it" data-rv-tile><a class="it-a" href="/services#svc-pay-title"><span class="it-thumb" aria-hidden="true"><img class="it-img" data-thumb="project-pay" width="224" height="224" alt="" decoding="async" loading="lazy"></span><span class="it-body"><span class="it-n">Project payments</span><span class="it-d">Only pay once we've agreed on scope and price. Card or crypto on the services page.</span></span><span class="it-go"><span class="it-host">stsola.com/services</span><span class="it-arrow" aria-hidden="true">→</span></span></a></li></ul>
 </section>
 </main>
 '''

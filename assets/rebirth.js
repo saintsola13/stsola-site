@@ -226,7 +226,7 @@
     };
     var loadPack = function () {
       if (window.RV_THUMBS) return fill();
-      var sc = d.createElement('script'); sc.src = '/assets/thumbs-data.js?v=rb4'; sc.async = true;
+      var sc = d.createElement('script'); sc.src = '/assets/thumbs-data.js?v=rb11'; sc.async = true;
       sc.onload = fill; d.head.appendChild(sc);
     };
     if ('IntersectionObserver' in window) {
