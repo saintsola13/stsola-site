@@ -122,4 +122,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.stsolaPay = { open: open, STRIPE_LINK: STRIPE_LINK };
+  window.stsolaServicesInit = init; /* rb12: re-bind after seamless in-page navigation to /services */
 })();
