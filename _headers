@@ -1,15 +1,15 @@
 # Security headers for stsola.com (Cloudflare Pages). Applies to static responses.
-# CSP is REPORT-ONLY (browser logs violations, blocks nothing). Promote to enforcing only after a clean review.
+# CSP is ENFORCING (preview/js-obfuscation-csp): same policy as the former Report-Only policy, no 'unsafe-eval'/'unsafe-inline'.
 # Reports go to /api/csp-report via report-uri (verified delivery). Reporting-Endpoints defines the "csp" group for a later report-to switch;
 # the report-to directive is left out because Chrome then ignores report-uri and its Reporting API batch was not delivered in tests.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Strict-Transport-Security: max-age=2592000
+  Strict-Transport-Security: max-age=15552000
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), magnetometer=(), gyroscope=(self), accelerometer=(self)
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; font-src 'self' data:; img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; media-src 'self' blob:; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/csp-report
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; font-src 'self' data:; img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; media-src 'self' blob:; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/csp-report
   Reporting-Endpoints: csp="/api/csp-report"
 
 /security.txt
