@@ -44,12 +44,33 @@ function isBlockedDocPath(norm) {
   return false;
 }
 
+// Baseline security headers for /api/* responses (Pages Functions responses do not get the static _headers rules).
+const API_SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  "Strict-Transport-Security": "max-age=2592000",
+  "Cross-Origin-Resource-Policy": "same-origin",
+};
+function withApiSecurityHeaders(res) {
+  // 101 Switching Protocols responses cannot be re-wrapped.
+  if (res.status === 101) return res;
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(API_SECURITY_HEADERS)) if (!out.headers.has(k)) out.headers.set(k, v);
+  return out;
+}
+
 export async function onRequest(context) {
   let path = new URL(context.request.url).pathname;
   try { path = decodeURIComponent(path); } catch {}
   path = path.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
   if (path.length > 1) path = path.replace(/\/+$/, ""); // "/wrangler.toml/" and "/.wrangler/cache/pages.json/" match too
-  if (!BLOCKED.some((re) => re.test(path)) && !isBlockedDocPath(normalizePath(new URL(context.request.url).pathname))) return context.next();
+  if (!BLOCKED.some((re) => re.test(path)) && !isBlockedDocPath(normalizePath(new URL(context.request.url).pathname))) {
+    const res = await context.next();
+    if (!/^\/api(\/|$)/i.test(normalizePath(new URL(context.request.url).pathname))) return res;
+    return withApiSecurityHeaders(res);
+  }
   let body = "Not found";
   let type = "text/plain; charset=utf-8";
   try {
