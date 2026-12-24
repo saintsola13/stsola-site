@@ -78,6 +78,14 @@
     "name": "Creative Tools & Art",
     "items": [
      {
+      "n": "ITIA Galleria",
+      "d": "ITIA art gallery. Explore the IThinkItsArt collection and the I T I A Family photo grid.",
+      "u": "https://itiagalleria.xyz",
+      "old": "NEW (Saint request t1205u)",
+      "order": 0,
+      "thumb": "itia-galleria"
+     },
+     {
       "n": "M4SK — Live NFT Face Mask Studio",
       "d": "Turn your favorite NFT or artwork into a live digital face mask! Upload your image, manually position and customize it, and watch it follow your head movements in real time using facial tracking. Record videos and create unique masked content directly from your browser.",
       "u": "https://masklab.saintsola13.workers.dev",
@@ -268,6 +276,14 @@
       "old": "NEW (not on old site; verified live Pages project reaniv)",
       "order": 3,
       "thumb": "reaniv"
+     },
+     {
+      "n": "NULL Protocol",
+      "d": "Operational protocols for AI builders. Find the job you need done, copy its instructions, and give them to your agent.",
+      "u": "https://null-protocol.saintsola13.workers.dev/?v=1.1",
+      "old": "NEW (Saint request, NULL Protocol card)",
+      "order": 4.5,
+      "thumb": "nullsociety"
      },
      {
       "n": "NULL Livestream",
