@@ -208,14 +208,6 @@
     "name": "Bots & Automation",
     "items": [
      {
-      "n": "X / Twitter Bot — @StCyph3r",
-      "d": "Automated Saints of LA NFT sales alerts and daily posts. Runs on the VPS, fires every sale in real time.",
-      "u": "https://twitter.com/StCyph3r",
-      "old": "Links menu / Bots",
-      "order": 21,
-      "thumb": "stcyph3r"
-     },
-     {
       "n": "Telegram Sticker Maker",
       "d": "ClawHub skill. Turn any image into a Telegram sticker pack. Background removal, resize, animate. One command.",
       "u": "https://clawhub.ai/saintsola13/telegram-stickers",
